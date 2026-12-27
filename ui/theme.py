@@ -255,65 +255,65 @@ def get_palette(theme_name: str = "light") -> dict[str, str]:
     return DARK_PALETTE if (theme_name or "light").lower() == "dark" else LIGHT_PALETTE
 
 
-def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZE_PX) -> None:
-    """Inject NOIRÉ palette with custom 3-font typography (IBM Plex Mono, Inter Italic, Source Serif 4 Bold Italic)."""
+@st.cache_data(show_spinner=False)
+def _build_theme_css(theme_name: str, font_size_px: int) -> str:
+    """Build and cache the NOIRÉ stylesheet string per `(theme, font_size_px)`."""
     p = get_palette(theme_name)
     f = compute_font_scale(font_size_px)
-    st.markdown(
-        f"""
+    return f"""
         <style>
             @font-face {{
                 font-family: "IBM Plex Mono";
-                src: url("{FONT_BASE_URL}/IBMPlexMono-Regular.ttf") format("truetype");
+                src: url("{FONT_BASE_URL}/IBMPlexMono-Regular.woff2") format("woff2");
                 font-weight: 400;
                 font-style: normal;
                 font-display: swap;
             }}
             @font-face {{
                 font-family: "IBM Plex Mono";
-                src: url("{FONT_BASE_URL}/IBMPlexMono-Medium.ttf") format("truetype");
+                src: url("{FONT_BASE_URL}/IBMPlexMono-Medium.woff2") format("woff2");
                 font-weight: 500;
                 font-style: normal;
                 font-display: swap;
             }}
             @font-face {{
                 font-family: "IBM Plex Mono";
-                src: url("{FONT_BASE_URL}/IBMPlexMono-SemiBold.ttf") format("truetype");
+                src: url("{FONT_BASE_URL}/IBMPlexMono-SemiBold.woff2") format("woff2");
                 font-weight: 600;
                 font-style: normal;
                 font-display: swap;
             }}
             @font-face {{
                 font-family: "IBM Plex Mono";
-                src: url("{FONT_BASE_URL}/IBMPlexMono-Bold.ttf") format("truetype");
+                src: url("{FONT_BASE_URL}/IBMPlexMono-Bold.woff2") format("woff2");
                 font-weight: 700;
                 font-style: normal;
                 font-display: swap;
             }}
             @font-face {{
                 font-family: "Inter";
-                src: url("{FONT_BASE_URL}/InterVariable.ttf") format("truetype");
+                src: url("{FONT_BASE_URL}/InterVariable.woff2") format("woff2");
                 font-weight: 100 900;
                 font-style: normal;
                 font-display: swap;
             }}
             @font-face {{
                 font-family: "Inter";
-                src: url("{FONT_BASE_URL}/InterVariable-Italic.ttf") format("truetype");
+                src: url("{FONT_BASE_URL}/InterVariable-Italic.woff2") format("woff2");
                 font-weight: 100 900;
                 font-style: italic;
                 font-display: swap;
             }}
             @font-face {{
                 font-family: "Source Serif 4";
-                src: url("{FONT_BASE_URL}/SourceSerif4.ttf") format("truetype");
+                src: url("{FONT_BASE_URL}/SourceSerif4.woff2") format("woff2");
                 font-weight: 200 900;
                 font-style: normal;
                 font-display: swap;
             }}
             @font-face {{
                 font-family: "Source Serif 4";
-                src: url("{FONT_BASE_URL}/SourceSerif4-Italic.ttf") format("truetype");
+                src: url("{FONT_BASE_URL}/SourceSerif4-Italic.woff2") format("woff2");
                 font-weight: 200 900;
                 font-style: italic;
                 font-display: swap;
@@ -1471,9 +1471,14 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 }}
             }}
         </style>
-        """,
-        unsafe_allow_html=True,
-    )
+        """
+
+
+def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZE_PX) -> None:
+    """Inject cached NOIRÉ palette with locally bundled WOFF2 3-font typography."""
+    norm_theme = "dark" if (theme_name or "light").lower() == "dark" else "light"
+    norm_px = clamp_font_size(font_size_px)
+    st.markdown(_build_theme_css(norm_theme, norm_px), unsafe_allow_html=True)
 
 
 def render_page_title(title: str, subtitle: str = "", eyebrow: str = "") -> None:

@@ -15,10 +15,6 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from rapidfuzz import fuzz
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
-
 from config import DEFAULT_SCORING_WEIGHTS
 from evaluation.explanations import resolve_evaluation_method
 from evaluation.reference_validator import validate_reference_answer
@@ -250,6 +246,9 @@ def tfidf_cosine(expected: str, actual: str) -> float:
     """Compute lightweight TF-IDF cosine similarity between two strings (0.0 to 1.0)."""
     if not (expected or "").strip() or not (actual or "").strip():
         return 0.0
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+
     try:
         vectorizer = TfidfVectorizer(lowercase=True, ngram_range=(1, 2))
         matrix = vectorizer.fit_transform([expected, actual])
@@ -264,6 +263,8 @@ def text_similarity_score(expected: str, actual: str) -> tuple[float, float, flo
     """Blend RapidFuzz token-set similarity and TF-IDF cosine similarity."""
     if not (expected or "").strip() or not (actual or "").strip():
         return 0.0, 0.0, 0.0, 0.0, {"rapidfuzz_ratio": 0.0, "tfidf_cosine": 0.0}
+
+    from rapidfuzz import fuzz
 
     rf_token_set = fuzz.token_set_ratio(expected, actual) / 100.0
     rf_ratio = fuzz.ratio(expected.lower(), actual.lower()) / 100.0

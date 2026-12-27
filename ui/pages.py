@@ -14,11 +14,17 @@ from __future__ import annotations
 import html
 import json
 import hashlib
+import math
+import os
+import time
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urlparse
 
-import pandas as pd
 import streamlit as st
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 from config import (
     AppSettings,
@@ -33,44 +39,10 @@ from config import (
     mask_key,
 )
 from database.repository import EvalRepository
-from datasets.docx_parser import DocumentPassage, parse_docx_file, parse_plain_document
-from datasets.manager import (
-    load_sample_questions,
-    parse_colab_export,
-    parse_csv_bytes,
-    parse_json_bytes,
-    records_to_csv_bytes,
-    records_to_dataframe,
-    records_to_json_bytes,
-    validate_records,
-)
-from evaluation.evidence_fetcher import fetch_evidence_url
 from evaluation.explanations import recommend_evaluation_method
-from evaluation.recommendation import PRIORITY_PRESETS, compute_model_recommendations
 from evaluation.reference_validator import solve_math_question, validate_reference_answer
-from evaluation.runner import RunSummary, RunTarget, execute_evaluation_run
-from evaluation.verification import (
-    analyze_model_agreement,
-    retrieve_relevant_passages,
-    run_ai_judge,
-    verify_response,
-)
 from evaluation.version import EVALUATOR_VERSION
-from providers.factory import create_provider
 from providers.ollama_provider import OllamaDiscoveryResult, discover_ollama_models
-from ui.charts import (
-    CHART_CONFIG,
-    category_performance_chart,
-    completion_rate_chart,
-    compute_coverage_rows,
-    historical_performance_chart,
-    model_correctness_chart,
-    normalize_status_label,
-    question_heatmap_chart,
-    reliability_comparison_chart,
-    response_speed_chart,
-    verified_accuracy_chart,
-)
 from ui.theme import (
     DEFAULT_FONT_SIZE_PX,
     FONT_PRESETS,
@@ -81,6 +53,73 @@ from ui.theme import (
     save_ui_preferences,
     status_pill_html,
 )
+
+# Process-local monotonic versions for safe instant invalidation of cached DB reads
+_DB_CACHE_VER: dict[str, int] = {}
+_OLLAMA_DISCOVERY_TTL_SECONDS = 30.0
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _db_cache_key(repo: EvalRepository) -> str:
+    return str(repo.db_path.resolve())
+
+
+def _get_db_cache_ver(repo: EvalRepository) -> int:
+    return _DB_CACHE_VER.get(_db_cache_key(repo), 0)
+
+
+def _bump_db_cache(repo: EvalRepository) -> None:
+    k = _db_cache_key(repo)
+    _DB_CACHE_VER[k] = _DB_CACHE_VER.get(k, 0) + 1
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _cached_list_runs(_repo: EvalRepository, db_key: str, ver: int) -> list[dict[str, Any]]:
+    return _repo.list_runs(include_mock=False)
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _cached_get_run_results(_repo: EvalRepository, db_key: str, run_ids: tuple[int, ...], ver: int) -> list[dict[str, Any]]:
+    return _repo.get_run_results(run_ids=list(run_ids), include_mock=False)
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _cached_list_datasets(_repo: EvalRepository, db_key: str, ver: int) -> list[dict[str, Any]]:
+    return _repo.list_datasets()
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _cached_get_dataset_questions(_repo: EvalRepository, db_key: str, dataset_id: int, ver: int) -> list[dict[str, Any]]:
+    return _repo.get_dataset_questions(int(dataset_id))
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _cached_list_documents(_repo: EvalRepository, db_key: str, ver: int) -> list[dict[str, Any]]:
+    return _repo.list_documents()
+
+
+@st.cache_data(show_spinner=False)
+def _cached_sample_templates() -> tuple[bytes, bytes]:
+    from datasets.manager import load_sample_questions, records_to_csv_bytes, records_to_json_bytes
+
+    sample_qs = load_sample_questions()[:5]
+    return records_to_csv_bytes(sample_qs), records_to_json_bytes(sample_qs)
+
+
+def _is_missing(val: Any) -> bool:
+    if val is None:
+        return True
+    if isinstance(val, float) and math.isnan(val):
+        return True
+    return val != val
+
+
+def _is_loopback_url(url: str) -> bool:
+    try:
+        host = (urlparse(url).hostname or "").lower()
+        return host in _LOOPBACK_HOSTS
+    except ValueError:
+        return False
 
 APPROACH_LABELS = {
     "auto": "Automatic verification (recommended)",
@@ -124,13 +163,13 @@ def _safe_json(raw: Any) -> dict[str, Any]:
 
 
 def _fmt_sec(ms: Any) -> str:
-    if ms is None or pd.isna(ms):
+    if _is_missing(ms):
         return "Not available"
     return f"{float(ms) / 1000.0:.2f} s"
 
 
 def _fmt_tokens(val: Any) -> str:
-    if val is None or pd.isna(val):
+    if _is_missing(val):
         return "Not available"
     return str(int(val))
 
@@ -144,9 +183,26 @@ def _effective_ollama_url(settings: AppSettings) -> str:
 
 
 def _get_ollama_discovery(settings: AppSettings, *, force_refresh: bool = False) -> OllamaDiscoveryResult:
-    cache_key = f"ollama_discovery_{_effective_ollama_url(settings)}"
-    if force_refresh or cache_key not in st.session_state:
-        st.session_state[cache_key] = discover_ollama_models(_effective_ollama_url(settings), timeout_seconds=4.0)
+    url = _effective_ollama_url(settings)
+    # Skip unreachable loopback HTTP probes on hosted cloud environments
+    on_render = os.environ.get("RENDER", "").strip().lower() == "true"
+    if settings.cloud_mode or (on_render and _is_loopback_url(url)):
+        return OllamaDiscoveryResult(
+            connected=False,
+            base_url=url,
+            models=[],
+            loaded_model_ids=[],
+            latency_ms=None,
+            error_message="Local Ollama detection is skipped on hosted cloud deployments.",
+        )
+    cache_key = f"ollama_discovery_{url}"
+    ts_key = f"ollama_discovery_ts_{url}"
+    now = time.monotonic()
+    cached_ts = float(st.session_state.get(ts_key, 0.0) or 0.0)
+    is_fresh = (cache_key in st.session_state) and ((now - cached_ts) < _OLLAMA_DISCOVERY_TTL_SECONDS)
+    if force_refresh or not is_fresh:
+        st.session_state[cache_key] = discover_ollama_models(url, timeout_seconds=4.0)
+        st.session_state[ts_key] = now
     return st.session_state[cache_key]
 
 
@@ -235,6 +291,9 @@ def _render_model_recommendation_section(df: pd.DataFrame, *, key_prefix: str) -
     """Render deterministic, zero-API-call Model Recommendation panel."""
     if df.empty:
         return
+    import pandas as pd
+    from evaluation.recommendation import PRIORITY_PRESETS, compute_model_recommendations
+
     st.subheader("Model Recommendation")
     p_col, _ = st.columns([1.8, 2.2])
     priority = p_col.selectbox(
@@ -304,7 +363,10 @@ def _build_target(
     max_tokens: int,
     num_ctx: int,
     disable_thinking: bool = False,
-) -> RunTarget:
+) -> Any:
+    from evaluation.runner import RunTarget
+    from providers.factory import create_provider
+
     adapter = create_provider(
         model_opt["provider"],
         model_opt["model_id"],
@@ -325,6 +387,8 @@ def _build_target(
 
 
 def _derive_verification_status(row: dict[str, Any] | pd.Series) -> str:
+    from ui.charts import normalize_status_label
+
     vs = str(row.get("verification_status") or "").strip()
     if vs:
         return normalize_status_label(vs)
@@ -342,9 +406,9 @@ def _derive_verification_status(row: dict[str, Any] | pd.Series) -> str:
     method = str(row.get("evaluation_method") or "")
     ms = row.get("manual_score")
     fs = row.get("final_score")
-    if method == "manual_review" and (ms is None or pd.isna(ms)):
+    if method == "manual_review" and _is_missing(ms):
         return "Pending Review"
-    if fs is None or pd.isna(fs):
+    if _is_missing(fs):
         return "Unverified"
     if method in {"exact_match", "numeric"}:
         f = float(fs)
@@ -368,6 +432,8 @@ def _derive_explanation(row: dict[str, Any] | pd.Series) -> str:
         )
     if status == "Request Failed":
         return f"Request failed: {row.get('error_message') or 'Unknown error'}. Not counted as an incorrect model answer."
+    from evaluation.verification import verify_response
+
     ver = verify_response(
         question=str(row.get("prompt") or ""),
         response_text=str(row.get("response_text") or ""),
@@ -393,7 +459,7 @@ def _format_run_label(run: dict[str, Any]) -> str:
     return f"{base_name[:34]} | {model_names[:36]} | {date_part} | {status_lbl}"
 
 
-def _render_run_status_banner(summary: RunSummary) -> None:
+def _render_run_status_banner(summary: Any) -> None:
     total = summary.completed_requests + summary.failed_requests
     if summary.status == "completed":
         st.markdown(
@@ -475,7 +541,8 @@ def _render_model_multiselect(
             st.session_state[f"{widget_key}_cb_{k}"] = False
         st.rerun()
     if ab3.button("Refresh models", key=f"{widget_key}_ref", width="stretch"):
-        _get_ollama_discovery(settings, force_refresh=True)
+        with st.spinner("Refreshing available models..."):
+            _get_ollama_discovery(settings, force_refresh=True)
         st.rerun()
     if ab4.button("Connect provider", key=f"{widget_key}_conn", width="stretch"):
         st.session_state["nav_target"] = "Models"
@@ -731,14 +798,17 @@ def _render_question_analysis(
                             b1, b2, b3 = st.columns(3)
                             if b1.button("Mark correct", key=f"mr_ok_{rid}", width="stretch"):
                                 repo.update_manual_review(rid, 1.0, note_val)
+                                _bump_db_cache(repo)
                                 st.success("Manual review saved.")
                                 st.rerun()
                             if b2.button("Partial (50%)", key=f"mr_part_{rid}", width="stretch"):
                                 repo.update_manual_review(rid, 0.5, note_val)
+                                _bump_db_cache(repo)
                                 st.success("Manual review saved.")
                                 st.rerun()
                             if b3.button("Mark incorrect", key=f"mr_err_{rid}", width="stretch"):
                                 repo.update_manual_review(rid, 0.0, note_val)
+                                _bump_db_cache(repo)
                                 st.success("Manual review saved.")
                                 st.rerun()
 
@@ -747,11 +817,15 @@ def _render_question_analysis(
                             ev_url = st.text_input("Optional trusted public URL for evidence", key=f"rv_url_{rid}")
                             ev_txt = st.text_area("Or paste supporting source text", height=70, key=f"rv_txt_{rid}")
                             if st.button("Re-verify saved response", key=f"rv_go_{rid}"):
+                                from datasets.docx_parser import DocumentPassage
+                                from evaluation.evidence_fetcher import fetch_evidence_url
+
                                 ps_list: list[DocumentPassage] = []
                                 if ev_txt.strip():
                                     ps_list.append(DocumentPassage("EV-1", "User source text", "Evidence", "Pasted", ev_txt.strip()))
                                 elif ev_url.strip():
-                                    f_res = fetch_evidence_url(ev_url.strip())
+                                    with st.spinner("Fetching public evidence URL..."):
+                                        f_res = fetch_evidence_url(ev_url.strip())
                                     if not f_res.ok:
                                         st.error(f_res.error_message)
                                         st.stop()
@@ -761,11 +835,14 @@ def _render_question_analysis(
                                     passages=ps_list or None,
                                     expected_answer=new_ref if new_ref.strip() else None,
                                 )
+                                _bump_db_cache(repo)
                                 st.success("Re-verified without calling any AI model.")
                                 st.rerun()
 
     # Honest multi-model agreement & overall conclusion
     if len(rows) >= 2:
+        from evaluation.verification import analyze_model_agreement
+
         agr = analyze_model_agreement(rows)
         st.markdown(
             f'<div class="ws-card"><strong>Agreement:</strong> {html.escape(agr.agreement_label)}<br>'
@@ -801,9 +878,9 @@ def _retry_unsuccessful_for_run(repo: EvalRepository, settings: AppSettings, run
 
     # Build question list from dataset or existing saved prompts in this run
     if run.get("dataset_id"):
-        qs = repo.get_dataset_questions(int(run["dataset_id"]))[: int(run.get("total_questions") or 36)]
+        qs = _cached_get_dataset_questions(repo, _db_cache_key(repo), int(run["dataset_id"]), _get_db_cache_ver(repo))[: int(run.get("total_questions") or 36)]
     else:
-        existing_rows = repo.get_run_results(run_ids=[rid], include_mock=False)
+        existing_rows = _cached_get_run_results(repo, _db_cache_key(repo), (rid,), _get_db_cache_ver(repo))
         seen_q: dict[str, dict[str, Any]] = {}
         for er in existing_rows:
             qid = str(er["question_id"])
@@ -835,6 +912,8 @@ def _retry_unsuccessful_for_run(repo: EvalRepository, settings: AppSettings, run
         st.error("Original models or questions are unavailable to retry.")
         return
 
+    from evaluation.runner import execute_evaluation_run
+
     prog = st.progress(0.0, text="Retrying unsuccessful model requests only...")
     summary = execute_evaluation_run(
         repo,
@@ -848,6 +927,7 @@ def _retry_unsuccessful_for_run(repo: EvalRepository, settings: AppSettings, run
         unload_ollama_after_run=True,
         progress_callback=lambda cur, tot, msg, _m: prog.progress(min(1.0, cur / max(1, tot)), text=msg),
     )
+    _bump_db_cache(repo)
     prog.empty()
     st.caption(f"Skipped {summary.skipped_duplicates} already-successful response(s).")
     _render_run_status_banner(summary)
@@ -969,11 +1049,17 @@ def _render_quick_evaluation(repo: EvalRepository, settings: AppSettings) -> Non
 
     can_run = bool(question.strip()) and bool(chosen_models) and all(c["available"] for c in chosen_models)
     if st.button("Run and verify", type="primary", disabled=not can_run, key="qe_run_btn"):
+        from datasets.docx_parser import DocumentPassage
+        from evaluation.runner import execute_evaluation_run
+
         passages: list[DocumentPassage] | None = None
         if ev_text.strip():
             passages = [DocumentPassage("EV-1", "User source text", "Evidence", "Pasted text", ev_text.strip())]
         elif ev_url.strip():
-            f_res = fetch_evidence_url(ev_url.strip())
+            from evaluation.evidence_fetcher import fetch_evidence_url
+
+            with st.spinner("Fetching public evidence URL..."):
+                f_res = fetch_evidence_url(ev_url.strip())
             if not f_res.ok:
                 st.error(f"URL evidence rejected: {f_res.error_message}")
                 st.stop()
@@ -1002,11 +1088,14 @@ def _render_quick_evaluation(repo: EvalRepository, settings: AppSettings) -> Non
             unload_ollama_after_run=unload_after,
             progress_callback=lambda cur, tot, msg, _m: prog.progress(min(1.0, cur / max(1, tot)), text=msg),
         )
+        _bump_db_cache(repo)
         prog.empty()
 
-        saved_rows = repo.get_run_results(run_ids=[summary.run_id], include_mock=False)
+        saved_rows = _cached_get_run_results(repo, _db_cache_key(repo), (summary.run_id,), _get_db_cache_ver(repo))
         judge_res = None
         if enable_judge and judge_opt and saved_rows:
+            from evaluation.verification import run_ai_judge
+
             j_adapter = _build_target(judge_opt, settings, 0.0, 600, num_ctx, False).adapter
             with st.spinner(f"Running anonymized AI Judge ({judge_opt['model_id']})..."):
                 judge_res = run_ai_judge(
@@ -1029,10 +1118,10 @@ def _render_quick_evaluation(repo: EvalRepository, settings: AppSettings) -> Non
         if last_qe.get("summary"):
             _render_run_status_banner(last_qe["summary"])
             if last_qe["summary"].failed_requests > 0:
-                run_obj = next((r for r in repo.list_runs(include_mock=False) if int(r["id"]) == int(last_qe["run_id"])), None)
+                run_obj = next((r for r in _cached_list_runs(repo, _db_cache_key(repo), _get_db_cache_ver(repo)) if int(r["id"]) == int(last_qe["run_id"])), None)
                 if run_obj and st.button("Retry unsuccessful models only", key="qe_retry_failed"):
                     _retry_unsuccessful_for_run(repo, settings, run_obj)
-        rows = repo.get_run_results(run_ids=[int(last_qe["run_id"])], include_mock=False)
+        rows = _cached_get_run_results(repo, _db_cache_key(repo), (int(last_qe["run_id"]),), _get_db_cache_ver(repo))
         if rows:
             st.markdown('<hr class="ws-divider">', unsafe_allow_html=True)
             _render_question_analysis(rows, repo=repo, judge_info=last_qe.get("judge"), show_controls=True)
@@ -1041,7 +1130,7 @@ def _render_quick_evaluation(repo: EvalRepository, settings: AppSettings) -> Non
 def _render_dataset_evaluation(repo: EvalRepository, settings: AppSettings, theme_name: str) -> None:
     chosen_models = _render_model_multiselect(repo, settings, widget_key="de_models", title="1. Select AI models")
 
-    datasets = repo.list_datasets()
+    datasets = _cached_list_datasets(repo, _db_cache_key(repo), _get_db_cache_ver(repo))
     if not datasets:
         st.info("No datasets stored yet. Upload a CSV, JSON, or DOCX dataset on the Datasets page.")
         return
@@ -1060,7 +1149,7 @@ def _render_dataset_evaluation(repo: EvalRepository, settings: AppSettings, them
     c1, c2 = st.columns([2.2, 1.3])
     ds_label = c1.selectbox("2. Dataset", options=ds_keys, index=default_idx, key="de_dataset_pick")
     selected_ds = ds_map[ds_label]
-    all_qs = repo.get_dataset_questions(int(selected_ds["id"]))
+    all_qs = _cached_get_dataset_questions(repo, _db_cache_key(repo), int(selected_ds["id"]), _get_db_cache_ver(repo))
     cats = ["All categories"] + sorted({q["category"] for q in all_qs})
     cat_pick = c2.selectbox("Category filter", options=cats, key="de_cat")
     pool = all_qs if cat_pick == "All categories" else [q for q in all_qs if q["category"] == cat_pick]
@@ -1089,6 +1178,8 @@ def _render_dataset_evaluation(repo: EvalRepository, settings: AppSettings, them
         st.session_state["de_cancel_flag"] = True
 
     if b_run.button("Run dataset evaluation", type="primary", disabled=not can_run, key="de_run_btn", width="stretch"):
+        from evaluation.runner import execute_evaluation_run
+
         st.session_state["de_cancel_flag"] = False
         targets = [_build_target(m, settings, temp, max_tok, 2048, False) for m in chosen_models]
         prog = st.progress(0.0, text="Starting dataset evaluation...")
@@ -1105,6 +1196,7 @@ def _render_dataset_evaluation(repo: EvalRepository, settings: AppSettings, them
             unload_ollama_after_run=unload_after,
             progress_callback=lambda cur, tot, msg, _m: prog.progress(min(1.0, cur / max(1, tot)), text=msg),
         )
+        _bump_db_cache(repo)
         prog.empty()
         st.session_state["de_last_run_id"] = summary.run_id
         st.session_state["newest_run_id"] = summary.run_id
@@ -1117,6 +1209,8 @@ def _render_dataset_evaluation(repo: EvalRepository, settings: AppSettings, them
 
 
 def _render_document_evaluation(repo: EvalRepository, settings: AppSettings) -> None:
+    from datasets.docx_parser import DocumentPassage, parse_docx_file, parse_plain_document
+
     chosen_models = _render_model_multiselect(repo, settings, widget_key="doc_models", title="1. Select AI models")
 
     st.markdown("**2. Upload or select a reference document**")
@@ -1126,7 +1220,8 @@ def _render_document_evaluation(repo: EvalRepository, settings: AppSettings) -> 
 
     if up is not None:
         raw = up.getvalue()
-        parsed = parse_docx_file(raw, up.name) if up.name.lower().endswith(".docx") else parse_plain_document(raw, up.name)
+        with st.spinner("Parsing document locally..."):
+            parsed = parse_docx_file(raw, up.name) if up.name.lower().endswith(".docx") else parse_plain_document(raw, up.name)
         if not parsed.ok:
             for err in parsed.errors:
                 st.markdown(f'<div class="ws-err-box">{html.escape(err)}</div>', unsafe_allow_html=True)
@@ -1143,9 +1238,10 @@ def _render_document_evaluation(repo: EvalRepository, settings: AppSettings) -> 
                 passages=[p.__dict__ for p in active_passages],
                 full_text=parsed.full_text,
             )
+            _bump_db_cache(repo)
             st.success(f"Saved reference document #{did}.")
     else:
-        saved_docs = repo.list_documents()
+        saved_docs = _cached_list_documents(repo, _db_cache_key(repo), _get_db_cache_ver(repo))
         if saved_docs:
             dmap = {f"{d['name']} ({d['passage_count']} passages)": d["id"] for d in saved_docs}
             sel_doc_id = dmap[st.selectbox("Or choose saved document", options=list(dmap.keys()), key="doc_saved_pick")]
@@ -1168,6 +1264,9 @@ def _render_document_evaluation(repo: EvalRepository, settings: AppSettings) -> 
 
     can_run = bool(active_passages) and bool(doc_q.strip()) and bool(chosen_models) and all(c["available"] for c in chosen_models) and consent
     if st.button("Evaluate against document", type="primary", disabled=not can_run, key="doc_run_btn"):
+        from evaluation.runner import execute_evaluation_run
+        from evaluation.verification import retrieve_relevant_passages
+
         top_ps = retrieve_relevant_passages(doc_q, active_passages, top_k=3)
         excerpt = "\n\n".join(f"[{p.source_name}, {p.location}]\n{p.text}" for p in top_ps)
         prompt_text = (
@@ -1184,24 +1283,26 @@ def _render_document_evaluation(repo: EvalRepository, settings: AppSettings) -> 
             "evaluation_method": "auto",
             "difficulty": "Medium",
         }
-        summary = execute_evaluation_run(
-            repo,
-            run_name=f"Doc: {doc_name[:22]}",
-            dataset_id=None,
-            dataset_name=doc_name or "Document evaluation",
-            questions=[q_item],
-            targets=targets,
-            weights=DEFAULT_SCORING_WEIGHTS,
-            passages=top_ps,
-            unload_ollama_after_run=True,
-        )
+        with st.spinner("Evaluating selected models against document excerpts..."):
+            summary = execute_evaluation_run(
+                repo,
+                run_name=f"Doc: {doc_name[:22]}",
+                dataset_id=None,
+                dataset_name=doc_name or "Document evaluation",
+                questions=[q_item],
+                targets=targets,
+                weights=DEFAULT_SCORING_WEIGHTS,
+                passages=top_ps,
+                unload_ollama_after_run=True,
+            )
+        _bump_db_cache(repo)
         st.session_state["doc_last_run_id"] = summary.run_id
         st.session_state["newest_run_id"] = summary.run_id
         _render_run_status_banner(summary)
 
     doc_rid = st.session_state.get("doc_last_run_id")
     if doc_rid:
-        rows = repo.get_run_results(run_ids=[int(doc_rid)], include_mock=False)
+        rows = _cached_get_run_results(repo, _db_cache_key(repo), (int(doc_rid),), _get_db_cache_ver(repo))
         if rows:
             st.markdown('<hr class="ws-divider">', unsafe_allow_html=True)
             _render_question_analysis(rows, repo=repo, show_controls=True)
@@ -1212,15 +1313,30 @@ def _render_document_evaluation(repo: EvalRepository, settings: AppSettings) -> 
 # ----------------------------------------------------------------------
 def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: int, theme_name: str, run_meta: dict[str, Any] | None = None) -> None:
     """Flagship Results Report with Sections A through G in exact requested order."""
-    rows = repo.get_run_results(run_ids=[run_id], include_mock=False)
+    with st.spinner("Loading evaluation results..."):
+        rows = _cached_get_run_results(repo, _db_cache_key(repo), (run_id,), _get_db_cache_ver(repo))
     if not rows:
         st.info("No saved real evaluation responses exist for this evaluation.")
         return
 
+    import pandas as pd
+    from evaluation.recommendation import PRIORITY_PRESETS, compute_model_recommendations
+    from ui.charts import (
+        CHART_CONFIG,
+        category_performance_chart,
+        completion_rate_chart,
+        compute_coverage_rows,
+        historical_performance_chart,
+        model_correctness_chart,
+        question_heatmap_chart,
+        response_speed_chart,
+        verified_accuracy_chart,
+    )
+
     df = pd.DataFrame(rows)
     df["ver_status"] = df.apply(_derive_verification_status, axis=1)
     if run_meta is None:
-        run_meta = next((r for r in repo.list_runs(include_mock=False) if int(r["id"]) == int(run_id)), {})
+        run_meta = next((r for r in _cached_list_runs(repo, _db_cache_key(repo), _get_db_cache_ver(repo)) if int(r["id"]) == int(run_id)), {})
 
     models_list = sorted(df["model_id"].dropna().unique().tolist())
     q_count = int(df["question_id"].nunique())
@@ -1433,7 +1549,7 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
         st.plotly_chart(hm_fig, width="stretch", config=CHART_CONFIG)
         st.caption(hm_note)
 
-    all_real_runs = repo.list_runs(include_mock=False)
+    all_real_runs = _cached_list_runs(repo, _db_cache_key(repo), _get_db_cache_ver(repo))
     hist_fig, hist_note = historical_performance_chart(pd.DataFrame(all_real_runs), theme_name)
     if hist_fig is not None:
         with st.expander("Historical performance across saved evaluations"):
@@ -1492,9 +1608,12 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
 
 def render_results(repo: EvalRepository, settings: AppSettings, theme_name: str) -> None:
     render_page_title("Results", "Understand answers, verification and evidence.")
-    repo.recover_interrupted_runs(stale_after_seconds=120)
+    if not st.session_state.get("_recovered_runs_once"):
+        if repo.recover_interrupted_runs(stale_after_seconds=120):
+            _bump_db_cache(repo)
+        st.session_state["_recovered_runs_once"] = True
 
-    runs = repo.list_runs(include_mock=False)
+    runs = _cached_list_runs(repo, _db_cache_key(repo), _get_db_cache_ver(repo))
     if not runs:
         st.info("No real evaluations saved yet. Start one on Evaluate.")
         return
@@ -1529,6 +1648,7 @@ def render_results(repo: EvalRepository, settings: AppSettings, theme_name: str)
         ok_del = st.checkbox("Confirm permanent deletion", key=f"del_ok_{rid}")
         if st.button("Delete evaluation", disabled=not ok_del, key=f"del_btn_{rid}"):
             repo.delete_run(rid)
+            _bump_db_cache(repo)
             st.success("Deleted evaluation.")
             st.rerun()
 
@@ -1540,7 +1660,7 @@ def render_compare(repo: EvalRepository, theme_name: str) -> None:
     """Focused cross-evaluation comparison on shared questions (distinct from single-run Results)."""
     render_page_title("Compare", "Compare compatible models and saved evaluations on the same questions.")
 
-    runs = repo.list_runs(include_mock=False)
+    runs = _cached_list_runs(repo, _db_cache_key(repo), _get_db_cache_ver(repo))
     if not runs:
         st.info("Save evaluations first to compare models across shared questions.")
         return
@@ -1554,10 +1674,20 @@ def render_compare(repo: EvalRepository, theme_name: str) -> None:
 
     chosen_runs = [label_map[k] for k in sel_labels]
     run_ids = [int(r["id"]) for r in chosen_runs]
-    rows = repo.get_run_results(run_ids=run_ids, include_mock=False)
+    with st.spinner("Loading comparison data..."):
+        rows = _cached_get_run_results(repo, _db_cache_key(repo), tuple(sorted(run_ids)), _get_db_cache_ver(repo))
     if not rows:
         st.info("No saved real responses exist for the selected evaluations.")
         return
+
+    import pandas as pd
+    from ui.charts import (
+        CHART_CONFIG,
+        compute_coverage_rows,
+        question_heatmap_chart,
+        response_speed_chart,
+        verified_accuracy_chart,
+    )
 
     df = pd.DataFrame(rows)
     df["ver_status"] = df.apply(_derive_verification_status, axis=1)
@@ -1647,26 +1777,37 @@ def render_compare(repo: EvalRepository, theme_name: str) -> None:
 # 4. Datasets
 # ----------------------------------------------------------------------
 def render_datasets(repo: EvalRepository) -> None:
+    import pandas as pd
+    from datasets.manager import (
+        parse_csv_bytes,
+        parse_json_bytes,
+        records_to_dataframe,
+        validate_records,
+    )
+
     render_page_title("Datasets", "Upload and manage test questions.")
 
     st.subheader("Upload dataset or reference document")
     t1, t2, _ = st.columns([1.2, 1.2, 2.6])
-    sample_qs = load_sample_questions()[:5]
-    t1.download_button("CSV template", data=records_to_csv_bytes(sample_qs), file_name="template.csv", mime="text/csv", width="stretch")
-    t2.download_button("JSON template", data=records_to_json_bytes(sample_qs), file_name="template.json", mime="application/json", width="stretch")
+    tpl_csv, tpl_json = _cached_sample_templates()
+    t1.download_button("CSV template", data=tpl_csv, file_name="template.csv", mime="text/csv", width="stretch")
+    t2.download_button("JSON template", data=tpl_json, file_name="template.json", mime="application/json", width="stretch")
 
     up = st.file_uploader("Upload CSV, JSON, or DOCX file (max 5 MB, parsed locally)", type=["csv", "json", "docx"], key="ds_upload_file")
     if up is not None:
         raw = up.getvalue()
         fname = up.name
         if fname.lower().endswith(".docx"):
+            from datasets.docx_parser import parse_docx_file
+
             import_mode = st.radio(
                 "How should this DOCX be imported?",
                 ["Import as question dataset", "Import as reference document"],
                 horizontal=True,
                 key="ds_docx_mode",
             )
-            parsed = parse_docx_file(raw, fname)
+            with st.spinner("Parsing DOCX file locally..."):
+                parsed = parse_docx_file(raw, fname)
             if not parsed.ok:
                 for e in parsed.errors:
                     st.markdown(f'<div class="ws-err-box">{html.escape(e)}</div>', unsafe_allow_html=True)
@@ -1683,6 +1824,7 @@ def render_datasets(repo: EvalRepository) -> None:
                             passages=[p.__dict__ for p in parsed.passages],
                             full_text=parsed.full_text,
                         )
+                        _bump_db_cache(repo)
                         st.success(f"Saved reference document #{did}.")
                 elif not parsed.questions:
                     st.info("No questions detected. Choose 'Import as reference document' above instead.")
@@ -1716,10 +1858,12 @@ def render_datasets(repo: EvalRepository) -> None:
                                 st.markdown(f'<div class="ws-err-box">{html.escape(err)}</div>', unsafe_allow_html=True)
                         else:
                             new_id = repo.create_dataset(name=ds_name, description=f"Imported from {fname}", source_type="docx", questions=vr.records)
+                            _bump_db_cache(repo)
                             st.session_state["last_imported_ds_id"] = new_id
                             st.success(f"Imported dataset '{ds_name}': {len(vr.records)} question(s) saved.")
         else:
-            vr = parse_csv_bytes(raw) if fname.lower().endswith(".csv") else parse_json_bytes(raw)
+            with st.spinner("Validating uploaded dataset..."):
+                vr = parse_csv_bytes(raw) if fname.lower().endswith(".csv") else parse_json_bytes(raw)
             if not vr.valid:
                 for e in vr.errors[:10]:
                     st.markdown(f'<div class="ws-err-box">{html.escape(e)}</div>', unsafe_allow_html=True)
@@ -1729,6 +1873,7 @@ def render_datasets(repo: EvalRepository) -> None:
                 if st.button("Save dataset", type="primary", key="ds_save_csv"):
                     try:
                         new_id = repo.create_dataset(name=ds_name, description=f"Uploaded from {fname}", source_type="csv" if fname.lower().endswith(".csv") else "json", questions=vr.records)
+                        _bump_db_cache(repo)
                         st.session_state["last_imported_ds_id"] = new_id
                         st.success(f"Imported '{ds_name}': {len(vr.records)} question(s) saved.")
                     except Exception as exc:
@@ -1743,7 +1888,7 @@ def render_datasets(repo: EvalRepository) -> None:
 
     st.markdown('<hr class="ws-divider">', unsafe_allow_html=True)
     st.subheader("Existing datasets")
-    datasets = repo.list_datasets()
+    datasets = _cached_list_datasets(repo, _db_cache_key(repo), _get_db_cache_ver(repo))
     if not datasets:
         st.info("No datasets stored.")
         return
@@ -1755,7 +1900,7 @@ def render_datasets(repo: EvalRepository) -> None:
         st.session_state["jump_to_dataset_eval"] = True
         st.session_state["nav_target"] = "Evaluate"
         st.rerun()
-    qs = repo.get_dataset_questions(ds_id)
+    qs = _cached_get_dataset_questions(repo, _db_cache_key(repo), ds_id, _get_db_cache_ver(repo))
     if qs:
         st.dataframe(records_to_dataframe(qs), width="stretch", hide_index=True)
 
@@ -1764,6 +1909,8 @@ def render_datasets(repo: EvalRepository) -> None:
 # 5. Models
 # ----------------------------------------------------------------------
 def render_models(repo: EvalRepository, settings: AppSettings) -> None:
+    import pandas as pd
+
     render_page_title("Models", "Connect AI providers and inspect verified free-tier or local models.")
 
     st.subheader("Connect AI Providers")
@@ -1785,7 +1932,8 @@ def render_models(repo: EvalRepository, settings: AppSettings) -> None:
                 oc1, oc2 = st.columns([2.2, 1.0])
                 oc1.write(f"Server: `{_effective_ollama_url(settings)}` ({len(disc.chat_models)} chat model(s), {len(disc.loaded_model_ids)} loaded)")
                 if oc2.button("Refresh Installed Models", key="mod_oll_refresh", width="stretch"):
-                    _get_ollama_discovery(settings, force_refresh=True)
+                    with st.spinner("Checking installed Ollama models..."):
+                        _get_ollama_discovery(settings, force_refresh=True)
                     st.rerun()
                 if disc.models:
                     st.dataframe(
@@ -1828,8 +1976,11 @@ def render_models(repo: EvalRepository, settings: AppSettings) -> None:
                     st.success(f"Saved {meta['name']} key in memory.")
                     st.rerun()
             if k3.button("Test & refresh", key=f"prov_test_{pid}", width="stretch"):
+                from providers.factory import create_provider
+
                 test_mid = "gemini-3.5-flash-lite" if pid == "gemini" else ("openai/gpt-oss-20b" if pid == "groq" else "")
-                res = create_provider(pid, test_mid, api_key=_get_provider_key(pid, settings)).test_connection()
+                with st.spinner(f"Testing {meta['name']} connection..."):
+                    res = create_provider(pid, test_mid, api_key=_get_provider_key(pid, settings)).test_connection()
                 if res.ok:
                     st.session_state[f"{pid}_verified_ok"] = True
                     st.session_state[f"{pid}_discovered_models"] = res.available_models
@@ -1864,6 +2015,8 @@ def render_models(repo: EvalRepository, settings: AppSettings) -> None:
 # 6. Settings
 # ----------------------------------------------------------------------
 def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
+    import pandas as pd
+
     render_page_title("Settings", "Manage providers, appearance and advanced configuration.")
 
     # Appearance & Typography (global live scaling, persisted locally)
@@ -1882,9 +2035,10 @@ def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
             type="primary" if cur_px == sz else "secondary",
             width="stretch",
         ):
-            st.session_state["ui_font_size_px"] = sz
-            save_ui_preferences(theme=cur_theme, font_size_px=sz)
-            st.rerun()
+            if cur_px != sz:
+                st.session_state["ui_font_size_px"] = sz
+                save_ui_preferences(theme=cur_theme, font_size_px=sz)
+                st.rerun()
 
     # Step buttons: Decrease (-), Increase (+), Reset to default
     c_dec, c_inc, c_rst, _ = st.columns([1.15, 1.15, 1.45, 2.25])
@@ -1932,7 +2086,10 @@ def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
 
     test_model = st.selectbox("Model for connection test", options=[m["model_id"] for m in FREE_TIER_MODELS.get("gemini", [])], key="set_gem_model")
     if st.button("Test Gemini connection", type="primary", key="set_gem_test"):
-        res = create_provider("gemini", test_model, api_key=_get_gemini_key(settings)).test_connection()
+        from providers.factory import create_provider
+
+        with st.spinner("Testing Gemini connection..."):
+            res = create_provider("gemini", test_model, api_key=_get_gemini_key(settings)).test_connection()
         cls = "ws-ok-box" if res.ok else "ws-err-box"
         st.markdown(f'<div class="{cls}">{html.escape(res.message)}</div>', unsafe_allow_html=True)
 
@@ -1967,8 +2124,11 @@ def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
     with st.expander("Google Colab import & error logs"):
         up = st.file_uploader("Import Colab JSON/CSV export", type=["json", "csv"], key="set_colab_up")
         if up is not None and st.button("Import Colab export", key="set_colab_go"):
+            from datasets.manager import parse_colab_export
+
             try:
                 new_id = repo.import_colab_run(parse_colab_export(up.getvalue(), up.name))
+                _bump_db_cache(repo)
                 st.success(f"Imported Colab export as Run #{new_id}.")
             except Exception as exc:
                 st.error(f"Import rejected: {exc}")

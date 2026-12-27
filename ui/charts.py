@@ -11,8 +11,11 @@ Guarantees:
 
 from __future__ import annotations
 
-import pandas as pd
-import plotly.graph_objects as go
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import pandas as pd
+    import plotly.graph_objects as go
 
 from ui.theme import get_palette
 
@@ -177,6 +180,8 @@ def verified_accuracy_chart(df: pd.DataFrame, theme_name: str = "light") -> tupl
         return None, "No model has independently verified answers yet; accuracy chart is hidden."
 
     rows.sort(key=lambda x: x[1])
+    import plotly.graph_objects as go
+
     c = _status_colors(theme_name)
     fig = go.Figure()
     fig.add_bar(
@@ -213,6 +218,8 @@ def response_speed_chart(df: pd.DataFrame, theme_name: str = "light") -> tuple[g
     grp["sec"] = (grp["latency_ms"] / 1000.0).round(2)
     grp = grp.sort_values("sec", ascending=False)
     max_s = max(0.5, float(grp["sec"].max()) * 1.15)
+    import plotly.graph_objects as go
+
     fig = go.Figure()
     fig.add_bar(
         y=grp["model_id"],
@@ -251,6 +258,8 @@ def model_correctness_chart(df: pd.DataFrame, theme_name: str = "light") -> tupl
         ("Incomplete Generation", ["Incomplete Generation"], c["incomplete"], "#0d0c0a" if theme_name == "dark" else "#f2ede4"),
         ("Request Failed", ["Request Failed"], c["failed"], "#f2ede4"),
     ]
+
+    import plotly.graph_objects as go
 
     fig = go.Figure()
     for name, matches, color, txt_color in buckets:
@@ -323,6 +332,8 @@ def completion_rate_chart(df: pd.DataFrame, theme_name: str = "light") -> tuple[
         return None, "No requests recorded yet."
     c = _status_colors(theme_name)
     cov.sort(key=lambda r: float(r["completion_pct"]))
+    import plotly.graph_objects as go
+
     fig = go.Figure()
     fig.add_bar(
         y=[str(r["model_id"]) for r in cov],
@@ -355,6 +366,8 @@ def reliability_comparison_chart(df: pd.DataFrame, theme_name: str = "light") ->
         inc_vals.append(int((st_s == "Incomplete Generation").sum()))
         fail_vals.append(int((st_s == "Request Failed").sum()))
 
+    import plotly.graph_objects as go
+
     fig = go.Figure()
     fig.add_bar(name="Completed", y=models, x=comp_vals, orientation="h", marker_color=c["correct"], text=[str(v) if v else "" for v in comp_vals], textposition="inside", insidetextfont=dict(size=14, color="#f2ede4"))
     if sum(inc_vals) > 0:
@@ -379,6 +392,8 @@ def category_performance_chart(df: pd.DataFrame, theme_name: str = "light") -> t
     ver["is_ok"] = (st_all.loc[ver.index] == "Verified Correct").astype(float)
     models = sorted(ver["model_id"].unique().tolist())
     cats = sorted(ver["category"].unique().tolist())
+    import plotly.graph_objects as go
+
     fig = go.Figure()
     for i, m in enumerate(models):
         sub = ver[ver["model_id"] == m]
@@ -430,6 +445,8 @@ def question_heatmap_chart(df: pd.DataFrame, theme_name: str = "light") -> tuple
         z.append(z_row)
         texts.append(t_row)
     c = _status_colors(theme_name)
+    import plotly.graph_objects as go
+
     colorscale = [[0.0, "#a65a4e"], [0.18, "#221f19"], [0.32, "#6b655a"], [0.46, "#6b655a"], [0.68, "#a6835a"], [0.84, "#6b655a"], [1.0, "#6e8b6a"]]
     fig = go.Figure(
         data=go.Heatmap(
@@ -455,6 +472,8 @@ def historical_performance_chart(runs_df: pd.DataFrame, theme_name: str = "light
     p = get_palette(theme_name)
     sub = sub.sort_values("id")
     sub["pct"] = (sub["avg_score"] * 100.0).round(1)
+    import plotly.graph_objects as go
+
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(

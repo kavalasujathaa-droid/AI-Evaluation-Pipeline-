@@ -7,9 +7,10 @@ import io
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pandas as pd
+if TYPE_CHECKING:
+    import pandas as pd
 
 from config import CATEGORIES, DATASETS_DIR, DIFFICULTY_LEVELS, EVALUATION_METHODS
 
@@ -356,6 +357,8 @@ def records_to_json_bytes(records: list[dict[str, Any]]) -> bytes:
 
 def records_to_dataframe(records: list[dict[str, Any]]) -> pd.DataFrame:
     """Convert records into a tidy Pandas DataFrame with canonical columns."""
+    import pandas as pd
+
     if not records:
         return pd.DataFrame(columns=list(REQUIRED_COLUMNS))
     df = pd.DataFrame(records)

@@ -191,9 +191,46 @@ def connect(db_path: Path) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def init_database(db_path: Path) -> None:
-    """Create tables/indexes idempotently and run safe additive migrations to v2."""
+_INITIALIZED_DB_KEYS: set[str] = set()
+
+
+def clear_init_cache(db_path: Path | None = None) -> None:
+    """Forget cached schema initialization (e.g. after database restore or deletion)."""
+    if db_path is None:
+        _INITIALIZED_DB_KEYS.clear()
+    else:
+        _INITIALIZED_DB_KEYS.discard(str(Path(db_path).resolve()))
+
+
+def init_database(db_path: Path, *, force: bool = False) -> None:
+    """Create tables/indexes idempotently and run safe additive migrations to v2.
+
+    Skips redundant DDL script execution when this process already initialized
+    the same non-empty database file (avoids repeated startup disk writes).
+    """
+    resolved = str(Path(db_path).resolve())
+    if not force and resolved in _INITIALIZED_DB_KEYS:
+        try:
+            if db_path.exists() and db_path.stat().st_size > 0:
+                return
+        except OSError:
+            pass
     with connect(db_path) as conn:
+        if not force and db_path.exists() and db_path.stat().st_size > 0:
+            try:
+                cur_ver = conn.execute("PRAGMA user_version;").fetchone()[0]
+                if cur_ver >= SCHEMA_VERSION:
+                    existing_tables = {
+                        r[0]
+                        for r in conn.execute(
+                            "SELECT name FROM sqlite_master WHERE type='table'"
+                        ).fetchall()
+                    }
+                    if all(t in existing_tables for t in REQUIRED_TABLES):
+                        _INITIALIZED_DB_KEYS.add(resolved)
+                        return
+            except sqlite3.Error:
+                pass
         conn.executescript(SCHEMA_SQL)
         # Safe additive migrations for pre-existing v1 databases (preserves all rows)
         _ensure_column(conn, "evaluation_runs", "heartbeat_at", "TEXT")
@@ -204,3 +241,4 @@ def init_database(db_path: Path) -> None:
         current_ver = conn.execute("PRAGMA user_version;").fetchone()[0]
         if current_ver < SCHEMA_VERSION:
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION};")
+    _INITIALIZED_DB_KEYS.add(resolved)

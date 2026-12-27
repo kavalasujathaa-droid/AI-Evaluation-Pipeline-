@@ -12,12 +12,13 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from evaluation.scorers import ScoreResult
 
 from config import FREE_TIER_MODELS
-from database.schema import REQUIRED_TABLES, connect, init_database
-from datasets.manager import load_sample_questions
-from evaluation.scorers import ScoreResult, score_response
+from database.schema import REQUIRED_TABLES, clear_init_cache, connect, init_database
 from evaluation.version import EVALUATOR_VERSION
 from providers.base import ProviderResponse
 
@@ -31,7 +32,8 @@ class EvalRepository:
 
     def __init__(self, db_path: Path) -> None:
         self.db_path = Path(db_path)
-        init_database(self.db_path)
+        clear_init_cache(self.db_path)
+        init_database(self.db_path, force=True)
 
     def _conn(self):
         return connect(self.db_path)
@@ -42,22 +44,38 @@ class EvalRepository:
     def seed_defaults(self) -> None:
         """Register verified cloud free-tier models and the bundled 36-question sample dataset.
 
-        Hardcoded Ollama models and mock models are NOT seeded into the active catalog.
+        Checks existing rows in a single connection so warm startups perform zero
+        redundant writes. Hardcoded Ollama and mock models are NOT seeded.
         """
+        with self._conn() as conn:
+            existing_models = {
+                (str(r["provider"]), str(r["model_id"]))
+                for r in conn.execute("SELECT provider, model_id FROM models").fetchall()
+            }
+            has_default_ds = (
+                conn.execute(
+                    "SELECT 1 FROM datasets WHERE name = ? LIMIT 1",
+                    ("Default Benchmark (36 Questions)",),
+                ).fetchone()
+                is not None
+            )
+
         for provider, items in FREE_TIER_MODELS.items():
             for item in items:
-                self.upsert_model(
-                    provider=provider,
-                    model_id=item["model_id"],
-                    display_name=item["display_name"],
-                    is_free_tier=True,
-                    is_mock=False,
-                    notes=item.get("notes", ""),
-                )
+                if (provider, item["model_id"]) not in existing_models:
+                    self.upsert_model(
+                        provider=provider,
+                        model_id=item["model_id"],
+                        display_name=item["display_name"],
+                        is_free_tier=True,
+                        is_mock=False,
+                        notes=item.get("notes", ""),
+                    )
 
-        existing = self.list_datasets()
-        if not any(d["name"] == "Default Benchmark (36 Questions)" for d in existing):
+        if not has_default_ds:
             try:
+                from datasets.manager import load_sample_questions
+
                 sample = load_sample_questions()
                 self.create_dataset(
                     name="Default Benchmark (36 Questions)",
@@ -693,6 +711,7 @@ class EvalRepository:
                 old_det = {}
             revision = int(old_det.get("revision", 1)) + 1
 
+            from evaluation.scorers import score_response
             from evaluation.verification import verify_response
 
             new_score = score_response(
@@ -1061,7 +1080,8 @@ class EvalRepository:
                 dst.close()
         finally:
             src.close()
-        init_database(self.db_path)
+        clear_init_cache(self.db_path)
+        init_database(self.db_path, force=True)
 
     # ------------------------------------------------------------------
     # Export & Colab Import
@@ -1277,6 +1297,8 @@ class EvalRepository:
             }
 
             if item.get("final_score") not in (None, ""):
+                from evaluation.scorers import ScoreResult
+
                 f_score = float(item["final_score"])
                 score_res = ScoreResult(
                     evaluation_method=question["evaluation_method"],
@@ -1287,6 +1309,8 @@ class EvalRepository:
                     details={"imported_from": "google_colab"},
                 )
             else:
+                from evaluation.scorers import score_response
+
                 score_res = score_response(
                     question["expected_answer"],
                     resp_obj.text,

@@ -8,14 +8,6 @@ import streamlit as st
 
 from config import APP_NAME, BASE_DIR, ensure_directories, load_settings
 from database.repository import EvalRepository
-from ui.pages import (
-    render_compare,
-    render_datasets,
-    render_evaluate,
-    render_models,
-    render_results,
-    render_settings,
-)
 from ui.theme import DEFAULT_FONT_SIZE_PX, inject_theme, load_ui_preferences, save_ui_preferences
 
 NAV_SECTIONS = [
@@ -30,7 +22,7 @@ NAV_SECTIONS = [
 ICON_PATH = BASE_DIR / "assets" / "icon.svg"
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner=False)
 def _get_repo(db_path: str) -> EvalRepository:
     ensure_directories()
     repo = EvalRepository(db_path=load_settings().database_path if not db_path else Path(db_path))
@@ -48,11 +40,10 @@ def main() -> None:
         initial_sidebar_state="expanded",
     )
 
-    prefs = load_ui_preferences()
-    if "ui_theme" not in st.session_state:
-        st.session_state["ui_theme"] = prefs["theme"]
-    if "ui_font_size_px" not in st.session_state:
-        st.session_state["ui_font_size_px"] = prefs["font_size_px"]
+    if "ui_theme" not in st.session_state or "ui_font_size_px" not in st.session_state:
+        prefs = load_ui_preferences()
+        st.session_state.setdefault("ui_theme", prefs["theme"])
+        st.session_state.setdefault("ui_font_size_px", prefs["font_size_px"])
     if "active_section" not in st.session_state:
         st.session_state["active_section"] = "Evaluate"
 
@@ -79,8 +70,9 @@ def main() -> None:
                 type="primary" if is_active else "secondary",
                 width="stretch",
             ):
-                st.session_state["active_section"] = sec
-                st.rerun()
+                if not is_active:
+                    st.session_state["active_section"] = sec
+                    st.rerun()
 
         st.markdown('<hr class="ws-sidebar-hr">', unsafe_allow_html=True)
         st.caption("Appearance")
@@ -91,18 +83,20 @@ def main() -> None:
             type="primary" if theme_name == "light" else "secondary",
             width="stretch",
         ):
-            st.session_state["ui_theme"] = "light"
-            save_ui_preferences(theme="light", font_size_px=font_size_px)
-            st.rerun()
+            if theme_name != "light":
+                st.session_state["ui_theme"] = "light"
+                save_ui_preferences(theme="light", font_size_px=font_size_px)
+                st.rerun()
         if t2.button(
             "Dark",
             key="theme_btn_dark",
             type="primary" if theme_name == "dark" else "secondary",
             width="stretch",
         ):
-            st.session_state["ui_theme"] = "dark"
-            save_ui_preferences(theme="dark", font_size_px=font_size_px)
-            st.rerun()
+            if theme_name != "dark":
+                st.session_state["ui_theme"] = "dark"
+                save_ui_preferences(theme="dark", font_size_px=font_size_px)
+                st.rerun()
 
         st.caption(f"Text size: {font_size_px}px (change in Settings)")
         st.markdown('<hr class="ws-sidebar-hr">', unsafe_allow_html=True)
@@ -110,18 +104,31 @@ def main() -> None:
         st.caption("Local: Ollama (dynamic)")
         st.caption("Design: NOIRÉ adaptation")
 
+    # Import and render only the currently selected page
     active = st.session_state["active_section"]
     if active == "Evaluate":
+        from ui.pages import render_evaluate
+
         render_evaluate(repo, settings, theme_name)
     elif active == "Results":
+        from ui.pages import render_results
+
         render_results(repo, settings, theme_name)
     elif active == "Compare":
+        from ui.pages import render_compare
+
         render_compare(repo, theme_name)
     elif active == "Datasets":
+        from ui.pages import render_datasets
+
         render_datasets(repo)
     elif active == "Models":
+        from ui.pages import render_models
+
         render_models(repo, settings)
     elif active == "Settings":
+        from ui.pages import render_settings
+
         render_settings(repo, settings)
 
 
