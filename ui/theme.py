@@ -22,12 +22,25 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 import streamlit as st
 
 from config import DATA_DIR
+
+_CSS_COMMENT_RE = re.compile(r"/\*.*?\*/", flags=re.DOTALL)
+
+
+def _minify_css(css: str) -> str:
+    """Remove comments and redundant whitespace while preserving calc()/media syntax."""
+    no_comments = _CSS_COMMENT_RE.sub("", css)
+    lines = [re.sub(r"\s+", " ", line).strip() for line in no_comments.splitlines()]
+    compact = "".join(line for line in lines if line)
+    compact = re.sub(r"\s*([{};,])\s*", r"\1", compact)
+    compact = re.sub(r":\s+", ":", compact)
+    return compact
 
 FONT_PRESETS: list[tuple[str, int]] = [
     ("Small", 14),
@@ -1474,11 +1487,18 @@ def _build_theme_css(theme_name: str, font_size_px: int) -> str:
         """
 
 
+@st.cache_data(show_spinner=False)
+def _build_minified_theme_style(theme_name: str, font_size_px: int) -> str:
+    raw = _build_theme_css(theme_name, font_size_px)
+    inner = raw.replace("<style>", "").replace("</style>", "")
+    return f"<style>{_minify_css(inner)}</style>"
+
+
 def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZE_PX) -> None:
-    """Inject cached NOIRÉ palette with locally bundled WOFF2 3-font typography."""
+    """Inject cached, minified NOIRÉ palette with locally bundled WOFF2 3-font typography."""
     norm_theme = "dark" if (theme_name or "light").lower() == "dark" else "light"
     norm_px = clamp_font_size(font_size_px)
-    st.markdown(_build_theme_css(norm_theme, norm_px), unsafe_allow_html=True)
+    st.markdown(_build_minified_theme_style(norm_theme, norm_px), unsafe_allow_html=True)
 
 
 def render_page_title(title: str, subtitle: str = "", eyebrow: str = "") -> None:

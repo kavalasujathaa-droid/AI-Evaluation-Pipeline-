@@ -199,8 +199,24 @@ PLACEHOLDER_TOKENS = (
 )
 
 
+_SECRETS_FILE_EXISTS: bool | None = None
+
+
+def _has_secrets_file() -> bool:
+    global _SECRETS_FILE_EXISTS
+    if _SECRETS_FILE_EXISTS is None:
+        candidates = (
+            BASE_DIR / ".streamlit" / "secrets.toml",
+            Path.home() / ".streamlit" / "secrets.toml",
+        )
+        _SECRETS_FILE_EXISTS = any(p.exists() for p in candidates)
+    return _SECRETS_FILE_EXISTS
+
+
 def _read_streamlit_secret(name: str) -> str | None:
-    """Safely read a key from Streamlit secrets if running inside Streamlit."""
+    """Safely read a key from Streamlit secrets without repeated file-missing exceptions."""
+    if not _has_secrets_file():
+        return None
     try:
         import streamlit as st
 

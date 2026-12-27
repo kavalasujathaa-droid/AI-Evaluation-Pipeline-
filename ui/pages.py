@@ -1908,9 +1908,29 @@ def render_datasets(repo: EvalRepository) -> None:
 # ----------------------------------------------------------------------
 # 5. Models
 # ----------------------------------------------------------------------
-def render_models(repo: EvalRepository, settings: AppSettings) -> None:
-    import pandas as pd
+def _render_compact_table(headers: list[str], rows: list[list[str]]) -> None:
+    """Lightweight hairline HTML table (avoids loading pandas/pyarrow/GlideDataGrid for tiny catalogs)."""
+    th = "".join(
+        f'<th style="text-align:left;padding:0.55rem 0.7rem;border-bottom:1px solid var(--border-strong);'
+        f'font-family:var(--font-mono);font-size:var(--fs-caption);color:var(--muted);font-weight:600;">{html.escape(h)}</th>'
+        for h in headers
+    )
+    trs = []
+    for r in rows:
+        tds = "".join(
+            f'<td style="padding:0.55rem 0.7rem;border-bottom:1px solid var(--border);'
+            f'font-family:var(--font-sans);font-size:var(--fs-table);color:var(--text);vertical-align:top;overflow-wrap:anywhere;">{html.escape(str(c))}</td>'
+            for c in r
+        )
+        trs.append(f"<tr>{tds}</tr>")
+    st.markdown(
+        f'<div style="width:100%;overflow-x:auto;border:1px solid var(--border);background:var(--surface);margin:0.4rem 0 0.6rem 0;">'
+        f'<table style="width:100%;border-collapse:collapse;"><thead><tr>{th}</tr></thead><tbody>{"".join(trs)}</tbody></table></div>',
+        unsafe_allow_html=True,
+    )
 
+
+def render_models(repo: EvalRepository, settings: AppSettings) -> None:
     render_page_title("Models", "Connect AI providers and inspect verified free-tier or local models.")
 
     st.subheader("Connect AI Providers")
@@ -1936,22 +1956,19 @@ def render_models(repo: EvalRepository, settings: AppSettings) -> None:
                         _get_ollama_discovery(settings, force_refresh=True)
                     st.rerun()
                 if disc.models:
-                    st.dataframe(
-                        pd.DataFrame(
+                    _render_compact_table(
+                        ["Model", "Status", "Size", "Parameters", "Thinking", "Selectable"],
+                        [
                             [
-                                {
-                                    "Model": m.model_id,
-                                    "Status": m.status_label,
-                                    "Size": m.size_gb_label,
-                                    "Parameters": m.parameter_size or "Unknown",
-                                    "Thinking": "Yes (1024+ tokens)" if m.is_thinking_model else "No",
-                                    "Selectable": "No (embedding only)" if m.is_embedding_only else "Yes",
-                                }
-                                for m in disc.models
+                                m.model_id,
+                                m.status_label,
+                                m.size_gb_label,
+                                m.parameter_size or "Unknown",
+                                "Yes (1024+ tokens)" if m.is_thinking_model else "No",
+                                "No (embedding only)" if m.is_embedding_only else "Yes",
                             ]
-                        ),
-                        width="stretch",
-                        hide_index=True,
+                            for m in disc.models
+                        ],
                     )
             continue
 
@@ -2004,10 +2021,9 @@ def render_models(repo: EvalRepository, settings: AppSettings) -> None:
                     unsafe_allow_html=True,
                 )
             elif pid in FREE_TIER_MODELS:
-                st.dataframe(
-                    pd.DataFrame([{"Model": m["model_id"], "Display name": m["display_name"], "Notes": m["notes"]} for m in FREE_TIER_MODELS[pid]]),
-                    width="stretch",
-                    hide_index=True,
+                _render_compact_table(
+                    ["Model", "Display name", "Notes"],
+                    [[m["model_id"], m["display_name"], m["notes"]] for m in FREE_TIER_MODELS[pid]],
                 )
 
 
@@ -2015,8 +2031,6 @@ def render_models(repo: EvalRepository, settings: AppSettings) -> None:
 # 6. Settings
 # ----------------------------------------------------------------------
 def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
-    import pandas as pd
-
     render_page_title("Settings", "Manage providers, appearance and advanced configuration.")
 
     # Appearance & Typography (global live scaling, persisted locally)
@@ -2117,7 +2131,10 @@ def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
         mock_runs = [r for r in repo.list_runs(include_mock=True) if r.get("is_mock")]
         if mock_runs:
             st.caption("Excluded from all user-facing metrics, results, and comparisons.")
-            st.dataframe(pd.DataFrame([{"ID": r["id"], "Name": r["run_name"], "Status": r["status"], "Rows": r["completed_requests"]} for r in mock_runs]), width="stretch", hide_index=True)
+            _render_compact_table(
+                ["ID", "Name", "Status", "Rows"],
+                [[str(r["id"]), str(r["run_name"]), str(r["status"]), str(r["completed_requests"])] for r in mock_runs],
+            )
         else:
             st.caption("No archived mock records.")
 
@@ -2134,6 +2151,9 @@ def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
                 st.error(f"Import rejected: {exc}")
         errs = repo.list_errors()[:30]
         if errs:
-            st.dataframe(pd.DataFrame(errs), width="stretch", hide_index=True)
+            _render_compact_table(
+                ["Time", "Provider", "Model", "Type", "Message"],
+                [[str(e.get("created_at", ""))[:19], str(e.get("provider", "")), str(e.get("model_id", "")), str(e.get("error_type", "")), str(e.get("message", ""))[:160]] for e in errs],
+            )
         else:
             st.caption("No recent error logs.")
