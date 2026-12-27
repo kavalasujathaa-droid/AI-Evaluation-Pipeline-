@@ -1,0 +1,290 @@
+[
+  {
+    "question_id": "GK-001",
+    "category": "General knowledge",
+    "prompt": "What is the capital city of Japan? Reply with only the city name.",
+    "expected_answer": "Tokyo",
+    "evaluation_method": "exact_match",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "GK-002",
+    "category": "General knowledge",
+    "prompt": "Which planet in our solar system is known for having the most prominent ring system? Reply with only the planet name.",
+    "expected_answer": "Saturn",
+    "evaluation_method": "exact_match",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "GK-003",
+    "category": "General knowledge",
+    "prompt": "What chemical symbol represents the element potassium on the periodic table? Reply with only the symbol.",
+    "expected_answer": "K",
+    "evaluation_method": "exact_match",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "GK-004",
+    "category": "General knowledge",
+    "prompt": "Name the three primary stages of the water cycle commonly taught in school science.",
+    "expected_answer": "evaporation, condensation, precipitation",
+    "evaluation_method": "keyword",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "GK-005",
+    "category": "General knowledge",
+    "prompt": "In computing, what do the acronyms HTTP and DNS stand for? Briefly include both full names.",
+    "expected_answer": "Hypertext Transfer Protocol, Domain Name System",
+    "evaluation_method": "keyword",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "GK-006",
+    "category": "General knowledge",
+    "prompt": "Explain briefly why the sky appears blue during a clear afternoon.",
+    "expected_answer": "Rayleigh, scatter, blue, wavelength, atmosphere",
+    "evaluation_method": "keyword",
+    "difficulty": "Hard"
+  },
+  {
+    "question_id": "MATH-001",
+    "category": "Mathematics",
+    "prompt": "Compute 18 * 14. Return only the number.",
+    "expected_answer": "252",
+    "evaluation_method": "numeric",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "MATH-002",
+    "category": "Mathematics",
+    "prompt": "If a jacket priced at 80 dollars is discounted by 25 percent, what is the final sale price in dollars? Return only the number.",
+    "expected_answer": "60",
+    "evaluation_method": "numeric",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "MATH-003",
+    "category": "Mathematics",
+    "prompt": "Solve for x: 5x - 7 = 28. Return only the numeric value of x.",
+    "expected_answer": "7",
+    "evaluation_method": "numeric",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "MATH-004",
+    "category": "Mathematics",
+    "prompt": "What is the area of a right triangle with a base of 12 cm and a height of 9 cm? Return only the number in square cm.",
+    "expected_answer": "54",
+    "evaluation_method": "numeric",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "MATH-005",
+    "category": "Mathematics",
+    "prompt": "A train travels 150 km in 2.5 hours at a constant speed. What is its speed in km/h? Return only the number.",
+    "expected_answer": "60",
+    "evaluation_method": "numeric",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "MATH-006",
+    "category": "Mathematics",
+    "prompt": "Calculate the compound interest earned on 1000 dollars at 10 percent annual interest compounded yearly for 2 years. Return only the interest amount.",
+    "expected_answer": "210",
+    "evaluation_method": "numeric",
+    "difficulty": "Hard"
+  },
+  {
+    "question_id": "PROG-001",
+    "category": "Programming",
+    "prompt": "In Python, which keyword is used to define a function? Reply with only the keyword.",
+    "expected_answer": "def",
+    "evaluation_method": "exact_match",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "PROG-002",
+    "category": "Programming",
+    "prompt": "What is the average time complexity (Big-O) of looking up a key in a Python dictionary? Reply with only the Big-O expression.",
+    "expected_answer": "O(1)",
+    "evaluation_method": "exact_match",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "PROG-003",
+    "category": "Programming",
+    "prompt": "Which HTTP status code means 'Not Found'? Reply with only the 3-digit number.",
+    "expected_answer": "404",
+    "evaluation_method": "numeric",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "PROG-004",
+    "category": "Programming",
+    "prompt": "Write a concise Python function named `is_palindrome` that returns True if a string reads the same forward and backward (ignoring case and spaces).",
+    "expected_answer": "def is_palindrome, lower, return, [::-1]",
+    "evaluation_method": "keyword",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "PROG-005",
+    "category": "Programming",
+    "prompt": "List the main difference between a Python list and a Python tuple, mentioning mutability and syntax.",
+    "expected_answer": "list, tuple, mutable, immutable, parentheses, brackets",
+    "evaluation_method": "keyword",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "PROG-006",
+    "category": "Programming",
+    "prompt": "Explain why parameterized SQL queries prevent SQL injection attacks in one short paragraph.",
+    "expected_answer": "parameterized, separate, query, data, injection, placeholder",
+    "evaluation_method": "keyword",
+    "difficulty": "Hard"
+  },
+  {
+    "question_id": "LOGIC-001",
+    "category": "Logical reasoning",
+    "prompt": "What is the next number in the sequence: 2, 6, 18, 54, ...? Return only the number.",
+    "expected_answer": "162",
+    "evaluation_method": "numeric",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "LOGIC-002",
+    "category": "Logical reasoning",
+    "prompt": "All roses are flowers. Some flowers fade quickly. Does it logically follow that some roses fade quickly? Answer only 'Yes' or 'No'.",
+    "expected_answer": "No",
+    "evaluation_method": "exact_match",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "LOGIC-003",
+    "category": "Logical reasoning",
+    "prompt": "If it takes 4 machines 4 minutes to make 4 widgets, how many minutes does it take 100 machines to make 100 widgets? Return only the number.",
+    "expected_answer": "4",
+    "evaluation_method": "numeric",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "LOGIC-004",
+    "category": "Logical reasoning",
+    "prompt": "Maya is taller than Kiran. Devon is shorter than Kiran. Who is the shortest among the three? Reply with only the name.",
+    "expected_answer": "Devon",
+    "evaluation_method": "exact_match",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "LOGIC-005",
+    "category": "Logical reasoning",
+    "prompt": "In a race, you overtake the person who is in 2nd place. What place are you in now? Reply with only '1st', '2nd', or '3rd'.",
+    "expected_answer": "2nd",
+    "evaluation_method": "exact_match",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "LOGIC-006",
+    "category": "Logical reasoning",
+    "prompt": "A farmer needs to cross a river with a fox, a chicken, and a bag of grain using a boat that holds only the farmer plus one item. Briefly explain the key first step and why it works.",
+    "expected_answer": "chicken, first, fox, grain",
+    "evaluation_method": "keyword",
+    "difficulty": "Hard"
+  },
+  {
+    "question_id": "SUM-001",
+    "category": "Text summarization",
+    "prompt": "Summarize in one sentence: 'Solar panels convert sunlight directly into electricity with no moving parts, reducing greenhouse gas emissions and lowering monthly energy bills over their 25-year lifespan.'",
+    "expected_answer": "Solar panels generate clean electricity from sunlight, cutting emissions and electricity costs over 25 years.",
+    "evaluation_method": "similarity",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "SUM-002",
+    "category": "Text summarization",
+    "prompt": "Summarize in one sentence: 'Regular backups protect small businesses from hardware failure and ransomware by ensuring critical files can be restored quickly from an isolated copy.'",
+    "expected_answer": "Regular isolated backups help businesses recover critical files quickly after hardware failures or ransomware.",
+    "evaluation_method": "similarity",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "SUM-003",
+    "category": "Text summarization",
+    "prompt": "Summarize in one sentence: 'SQLite stores an entire relational database in a single local file without requiring a separate database server, making it ideal for lightweight desktop apps.'",
+    "expected_answer": "SQLite keeps a full relational database inside one local file with no server needed, fitting lightweight apps.",
+    "evaluation_method": "similarity",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "SUM-004",
+    "category": "Text summarization",
+    "prompt": "Extract the three main risks mentioned here as short phrases: 'Migrating to a new API introduces potential rate-limit throttling, schema mismatch bugs, and higher network latency during peak hours.'",
+    "expected_answer": "rate-limit throttling, schema mismatch, latency",
+    "evaluation_method": "keyword",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "SUM-005",
+    "category": "Text summarization",
+    "prompt": "Summarize the following trade-off in one clear sentence: 'Local LLMs protect user privacy and work offline without recurring API fees, yet they require substantial RAM or GPU power and often trail large cloud models on complex reasoning.'",
+    "expected_answer": "Local LLMs offer offline privacy and zero API fees, but demand strong hardware and can lag cloud models in reasoning.",
+    "evaluation_method": "similarity",
+    "difficulty": "Hard"
+  },
+  {
+    "question_id": "SUM-006",
+    "category": "Text summarization",
+    "prompt": "Write a two-sentence executive summary comparing automated metrics and human review for evaluating open-ended AI answers.",
+    "expected_answer": "Automated metrics are fast and repeatable for simple checks, while human review better captures nuance, tone, and factual accuracy on open-ended answers.",
+    "evaluation_method": "manual_review",
+    "difficulty": "Hard"
+  },
+  {
+    "question_id": "INST-001",
+    "category": "Instruction following",
+    "prompt": "Output the exact word 'VERIFIED' in all uppercase with no punctuation or extra text.",
+    "expected_answer": "VERIFIED",
+    "evaluation_method": "exact_match",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "INST-002",
+    "category": "Instruction following",
+    "prompt": "List the three primary colors of light (additive RGB model) separated by commas and nothing else.",
+    "expected_answer": "red, green, blue",
+    "evaluation_method": "keyword",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "INST-003",
+    "category": "Instruction following",
+    "prompt": "Convert this phrase to snake_case and reply with only the result: 'AI Evaluation Pipeline'.",
+    "expected_answer": "ai_evaluation_pipeline",
+    "evaluation_method": "exact_match",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "INST-004",
+    "category": "Instruction following",
+    "prompt": "Respond with a valid JSON object containing keys `status` set to `ok` and `count` set to `3`. Do not include markdown fences.",
+    "expected_answer": "status, ok, count, 3",
+    "evaluation_method": "keyword",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "INST-005",
+    "category": "Instruction following",
+    "prompt": "Write a beginner-friendly 2-step checklist for keeping API keys safe in a Python project. Keep it under 45 words.",
+    "expected_answer": "environment variables, .env, .gitignore, never commit",
+    "evaluation_method": "keyword",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "INST-006",
+    "category": "Instruction following",
+    "prompt": "Draft a polite two-sentence message informing a teammate that evaluation stopped early because the free API daily quota was exhausted, and that saved results are preserved.",
+    "expected_answer": "Mention quota exhaustion, reassure teammate that completed results are safely saved, and note evaluation can resume later or use another free provider.",
+    "evaluation_method": "manual_review",
+    "difficulty": "Hard"
+  }
+]

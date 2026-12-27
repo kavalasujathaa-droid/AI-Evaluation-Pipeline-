@@ -1,0 +1,37 @@
+question_id,category,prompt,expected_answer,evaluation_method,difficulty
+GK-001,General knowledge,What is the capital city of Japan? Reply with only the city name.,Tokyo,exact_match,Easy
+GK-002,General knowledge,Which planet in our solar system is known for having the most prominent ring system? Reply with only the planet name.,Saturn,exact_match,Easy
+GK-003,General knowledge,What chemical symbol represents the element potassium on the periodic table? Reply with only the symbol.,K,exact_match,Medium
+GK-004,General knowledge,Name the three primary stages of the water cycle commonly taught in school science.,"evaporation, condensation, precipitation",keyword,Easy
+GK-005,General knowledge,"In computing, what do the acronyms HTTP and DNS stand for? Briefly include both full names.","Hypertext Transfer Protocol, Domain Name System",keyword,Medium
+GK-006,General knowledge,Explain briefly why the sky appears blue during a clear afternoon.,"Rayleigh, scatter, blue, wavelength, atmosphere",keyword,Hard
+MATH-001,Mathematics,Compute 18 * 14. Return only the number.,252,numeric,Easy
+MATH-002,Mathematics,"If a jacket priced at 80 dollars is discounted by 25 percent, what is the final sale price in dollars? Return only the number.",60,numeric,Easy
+MATH-003,Mathematics,Solve for x: 5x - 7 = 28. Return only the numeric value of x.,7,numeric,Medium
+MATH-004,Mathematics,What is the area of a right triangle with a base of 12 cm and a height of 9 cm? Return only the number in square cm.,54,numeric,Medium
+MATH-005,Mathematics,A train travels 150 km in 2.5 hours at a constant speed. What is its speed in km/h? Return only the number.,60,numeric,Medium
+MATH-006,Mathematics,Calculate the compound interest earned on 1000 dollars at 10 percent annual interest compounded yearly for 2 years. Return only the interest amount.,210,numeric,Hard
+PROG-001,Programming,"In Python, which keyword is used to define a function? Reply with only the keyword.",def,exact_match,Easy
+PROG-002,Programming,What is the average time complexity (Big-O) of looking up a key in a Python dictionary? Reply with only the Big-O expression.,O(1),exact_match,Easy
+PROG-003,Programming,Which HTTP status code means 'Not Found'? Reply with only the 3-digit number.,404,numeric,Easy
+PROG-004,Programming,Write a concise Python function named `is_palindrome` that returns True if a string reads the same forward and backward (ignoring case and spaces).,"def is_palindrome, lower, return, [::-1]",keyword,Medium
+PROG-005,Programming,"List the main difference between a Python list and a Python tuple, mentioning mutability and syntax.","list, tuple, mutable, immutable, parentheses, brackets",keyword,Medium
+PROG-006,Programming,Explain why parameterized SQL queries prevent SQL injection attacks in one short paragraph.,"parameterized, separate, query, data, injection, placeholder",keyword,Hard
+LOGIC-001,Logical reasoning,"What is the next number in the sequence: 2, 6, 18, 54, ...? Return only the number.",162,numeric,Easy
+LOGIC-002,Logical reasoning,All roses are flowers. Some flowers fade quickly. Does it logically follow that some roses fade quickly? Answer only 'Yes' or 'No'.,No,exact_match,Medium
+LOGIC-003,Logical reasoning,"If it takes 4 machines 4 minutes to make 4 widgets, how many minutes does it take 100 machines to make 100 widgets? Return only the number.",4,numeric,Medium
+LOGIC-004,Logical reasoning,Maya is taller than Kiran. Devon is shorter than Kiran. Who is the shortest among the three? Reply with only the name.,Devon,exact_match,Easy
+LOGIC-005,Logical reasoning,"In a race, you overtake the person who is in 2nd place. What place are you in now? Reply with only '1st', '2nd', or '3rd'.",2nd,exact_match,Easy
+LOGIC-006,Logical reasoning,"A farmer needs to cross a river with a fox, a chicken, and a bag of grain using a boat that holds only the farmer plus one item. Briefly explain the key first step and why it works.","chicken, first, fox, grain",keyword,Hard
+SUM-001,Text summarization,"Summarize in one sentence: 'Solar panels convert sunlight directly into electricity with no moving parts, reducing greenhouse gas emissions and lowering monthly energy bills over their 25-year lifespan.'","Solar panels generate clean electricity from sunlight, cutting emissions and electricity costs over 25 years.",similarity,Easy
+SUM-002,Text summarization,Summarize in one sentence: 'Regular backups protect small businesses from hardware failure and ransomware by ensuring critical files can be restored quickly from an isolated copy.',Regular isolated backups help businesses recover critical files quickly after hardware failures or ransomware.,similarity,Easy
+SUM-003,Text summarization,"Summarize in one sentence: 'SQLite stores an entire relational database in a single local file without requiring a separate database server, making it ideal for lightweight desktop apps.'","SQLite keeps a full relational database inside one local file with no server needed, fitting lightweight apps.",similarity,Medium
+SUM-004,Text summarization,"Extract the three main risks mentioned here as short phrases: 'Migrating to a new API introduces potential rate-limit throttling, schema mismatch bugs, and higher network latency during peak hours.'","rate-limit throttling, schema mismatch, latency",keyword,Medium
+SUM-005,Text summarization,"Summarize the following trade-off in one clear sentence: 'Local LLMs protect user privacy and work offline without recurring API fees, yet they require substantial RAM or GPU power and often trail large cloud models on complex reasoning.'","Local LLMs offer offline privacy and zero API fees, but demand strong hardware and can lag cloud models in reasoning.",similarity,Hard
+SUM-006,Text summarization,Write a two-sentence executive summary comparing automated metrics and human review for evaluating open-ended AI answers.,"Automated metrics are fast and repeatable for simple checks, while human review better captures nuance, tone, and factual accuracy on open-ended answers.",manual_review,Hard
+INST-001,Instruction following,Output the exact word 'VERIFIED' in all uppercase with no punctuation or extra text.,VERIFIED,exact_match,Easy
+INST-002,Instruction following,List the three primary colors of light (additive RGB model) separated by commas and nothing else.,"red, green, blue",keyword,Easy
+INST-003,Instruction following,Convert this phrase to snake_case and reply with only the result: 'AI Evaluation Pipeline'.,ai_evaluation_pipeline,exact_match,Easy
+INST-004,Instruction following,Respond with a valid JSON object containing keys `status` set to `ok` and `count` set to `3`. Do not include markdown fences.,"status, ok, count, 3",keyword,Medium
+INST-005,Instruction following,Write a beginner-friendly 2-step checklist for keeping API keys safe in a Python project. Keep it under 45 words.,"environment variables, .env, .gitignore, never commit",keyword,Medium
+INST-006,Instruction following,"Draft a polite two-sentence message informing a teammate that evaluation stopped early because the free API daily quota was exhausted, and that saved results are preserved.","Mention quota exhaustion, reassure teammate that completed results are safely saved, and note evaluation can resume later or use another free provider.",manual_review,Hard

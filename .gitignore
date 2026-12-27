@@ -1,0 +1,39 @@
+# Virtual environments
+.venv/
+.venv-browser/
+venv/
+env/
+.playwright/
+
+# Environment variables and secrets
+.env
+.env.local
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Local SQLite database and backups
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated local reports (keep folder via .gitkeep)
+reports/*
+!reports/.gitkeep
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Jupyter / IDE / OS
+.ipynb_checkpoints/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+*.log
