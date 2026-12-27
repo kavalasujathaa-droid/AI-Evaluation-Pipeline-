@@ -1032,6 +1032,11 @@ class EvalRepository:
         src_path = Path(backup_file)
         if not src_path.exists():
             raise FileNotFoundError(f"Backup file not found: {src_path}")
+        size_bytes = src_path.stat().st_size
+        if size_bytes <= 0:
+            raise ValueError("Backup file is empty.")
+        if size_bytes > 50 * 1024 * 1024:
+            raise ValueError("Backup file exceeds the 50 MB safety limit.")
 
         # Validate integrity and required tables before touching the live DB
         src = sqlite3.connect(str(src_path), timeout=15.0)
@@ -1102,10 +1107,12 @@ class EvalRepository:
             "error_message",
             "evaluator_version",
         ]
+        from datasets.manager import sanitize_csv_cell
+
         writer = csv.DictWriter(buf, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         for r in rows:
-            writer.writerow(r)
+            writer.writerow({k: sanitize_csv_cell(r.get(k, "")) for k in fields})
         return buf.getvalue().encode("utf-8")
 
     def export_run_json(self, run_ids: list[int] | None = None) -> bytes:

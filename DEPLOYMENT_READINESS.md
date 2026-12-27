@@ -1,62 +1,71 @@
 # AI Evaluation Pipeline — Deployment Readiness Assessment
 
 **Date:** 2026-12-27  
-**Evaluator Version:** `2.0.0`  
-**Recommendation:** **CONDITIONAL GO** (Local & Private/Single-User Cloud) | **NO-GO** (Unauthenticated Public Cloud with Shared API Key)
+**Branch:** `feat/noire-responsive-ui` (base `main` at `be52c66`, no remote configured, nothing pushed)  
+**Evaluator Version:** `2.0.0` | **Schema Version:** `2`  
+**Recommendation:** **GO** (Local Windows 11 & Private/Restricted Cloud with `CLOUD_MODE=true`) | **NO-GO** (Unauthenticated Public Cloud with Shared `GEMINI_API_KEY` or Shared Writable SQLite DB)
 
 ---
 
-## 1. Decision Summary
+## 1. Decision Matrix
 
 | Target Environment | Verdict | Rationale |
 | :--- | :---: | :--- |
-| **Local Windows 11 (Gemini + Optional Ollama)** | **GO** | Verified live (`Run #24`, `Run #25`), `112/112` tests passing, `pip check` clean, `68.8 MB` WS RAM idle, DB integrity `ok`. |
-| **Private / Authenticated Streamlit Community Cloud (Gemini only, own key in Secrets)** | **CONDITIONAL GO** | App handles missing local Ollama cleanly (`connected=False, models=[]`), `.gitignore` blocks secrets & local DB, zero heavy ML packages. Must understand ephemeral SQLite & free-tier limits below. |
-| **Unauthenticated Public Streamlit Community Cloud with Shared `GEMINI_API_KEY`** | **NO-GO** | Anyone on the internet could exhaust the owner's free-tier Gemini quota, read/modify shared SQLite evaluation history, or trigger rate-limit blocks. No built-in user authentication exists. |
+| **Local Windows 11 (Gemini + Optional Ollama)** | **GO** | `118/118` tests passing (`17.79s`), `pip check` clean, `64.8 MB` WS / `54.8 MB` Private idle RAM, DB `integrity=ok`, `0` secrets, live `Run #24` & `Run #25` verified. |
+| **Private / Viewer-Restricted Streamlit Community Cloud (`CLOUD_MODE=true`, own key in Secrets)** | **GO (with caveats)** | `CLOUD_MODE=true` forces Gemini default, disables custom Ollama URL override and admin disk backups, handles missing Ollama cleanly (`31.7 ms`, `connected=False`), `.gitignore` excludes secrets & local DB. Must accept ephemeral SQLite storage and free-tier app sleep below. |
+| **Unauthenticated Public Streamlit Community Cloud (shared `GEMINI_API_KEY` / shared DB)** | **NO-GO** | No built-in user login, multi-tenant DB isolation, or per-IP rate limiting exists. Anonymous visitors could exhaust the owner's free-tier quota or inspect/modify the shared SQLite evaluation history. |
 
 ---
 
 ## 2. Cloud Deployment Constraints (Honest Limits)
 
-1. **No Local Ollama on Cloud:** Streamlit Community Cloud cannot reach `http://127.0.0.1:11434`. Tested against unreachable port `19999`: the app degrades gracefully (`connected=False, models=[]`) and continues operating with Gemini.
-2. **Ephemeral SQLite Storage:** Streamlit Community Cloud containers reset on redeploy, restart, or sleep wake-up. Local `data/ai_eval.db` changes **will be lost** unless exported (CSV/JSON) or backed up externally.
-3. **Sleeping Free Instances:** Free Streamlit Community Cloud apps hibernate when inactive and take several seconds to cold-start.
-4. **No Built-in Authentication / Multi-Tenancy:** Every visitor shares one SQLite database and configured environment secrets. Do not expose a personal `GEMINI_API_KEY` on a public URL without authentication or bring-your-own-key controls.
-5. **Free-Tier API Quotas Only:** Strictly zero-budget policy; paid-only APIs (`OpenAI`, `Anthropic`, `DeepSeek`) remain locked in zero-budget mode. Never enable billing automatically.
-6. **Git Repository Not Initialized:** `d:\pojects\ai-evaluation-pipeline` is not yet initialized as a Git repo. Nothing has been committed, pushed, or deployed.
+1. **No Built-in Authentication / Multi-Tenancy:** Every visitor on a single Streamlit instance shares one SQLite database and configured server secrets. Keep access restricted to authorized viewers, or require each user to bring their own session-only key without setting a shared `GEMINI_API_KEY`.
+2. **Ephemeral SQLite Storage:** Streamlit Community Cloud containers wipe `data/ai_eval.db` on redeploy, restart, or hibernation recovery. Export CSV/JSON reports to preserve results.
+3. **No Local Ollama on Cloud:** Cloud containers cannot reach `http://127.0.0.1:11434`. Setting `CLOUD_MODE=true` disables the custom Ollama URL input in `Settings` and defaults strictly to Gemini.
+4. **Free-Tier App Sleep & Quotas:** Free Community Cloud apps hibernate after inactivity and take a few seconds to wake. Paid-only APIs (`OpenAI`, `Anthropic`, `DeepSeek`) remain locked in zero-budget mode.
+5. **Accepted Dev/Transitive Advisories:** See [SECURITY_AUDIT.md](file:///d:/pojects/ai-evaluation-pipeline/SECURITY_AUDIT.md) (`pytest 8.4.2` dev-only MODERATE, `pillow 13.0.0` transitive unused `ImageMath` MODERATE).
 
 ---
 
 ## 3. Verified Readiness Checklist
 
-- [x] **112/112 automated tests passing** (`pytest -q -W default`, `41.01s`, zero warnings)
-- [x] **Dependency integrity:** `pip check` → `No broken requirements found.`
-- [x] **Zero-bloat stack:** 10 lightweight Python packages; no Docker, React, Node.js, LangChain, PyTorch, or TensorFlow
-- [x] **Credential scan clean:** `0` leaked API keys across source files, docs, `.env.example`, and `data/ai_eval.db`
-- [x] **`.gitignore` hardened:** Excludes `.env`, `.env.*` (`!.env.example`), `.streamlit/secrets.toml`, `data/`, `*.db`, `.venv/`, `reports/*`
-- [x] **Preserved live data:** `Run #24` (12 rows, 6Q × 2 models) and `Run #25` (6 rows, `U01–U04` & `R01–R02`) intact; backup saved at [ai_eval_backup_phase08.db](file:///d:/pojects/ai-evaluation-pipeline/data/backups/ai_eval_backup_phase08.db)
-- [x] **Cloud-without-Ollama tested:** Clean fallback with zero crashes
-- [x] **Mock isolation:** Historical mock `Run #2` archived and excluded from live UI, analytics, recommendations, and exports
-- [x] **Live server healthy:** `http://127.0.0.1:8501` returning HTTP `200`, `68.8 MB` WS / `55.4 MB` Private RAM
-- [ ] **Git repo initialized & pushed** *(blocked pending user approval)*
-- [ ] **Gemini API key rotation** *(recommended if the earlier `.env.example` placeholder leak was ever shared externally)*
-- [ ] **Optional remaining 12 DOCX questions (`K07–K14`, `U05–U08`)** *(pending user-triggered run when desired)*
-- [ ] **Live Streamlit Cloud deployment & post-deploy check** *(NOT performed; awaiting user approval)*
-- [ ] **Manual browser check of Phase 08 fixes** *(user should visually inspect `127.0.0.1:8501` before approving deployment)*
+- [x] **`118/118` automated tests passing** (`pytest -q -W default`, `17.79s`, `0` warnings)
+- [x] **Security hardening H1–H6 implemented & tested** ([SECURITY_AUDIT.md](file:///d:/pojects/ai-evaluation-pipeline/SECURITY_AUDIT.md))
+- [x] **Dependency check clean:** `pip check` → `No broken requirements found.`
+- [x] **Zero-bloat stack:** 10 lightweight direct packages in [requirements.txt](file:///d:/pojects/ai-evaluation-pipeline/requirements.txt) (Playwright lives only in git-ignored `.venv-browser/`)
+- [x] **Credential scans clean:** `0` secret hits in full Git history (6 commits), `git diff`, source files, and `data/ai_eval.db`
+- [x] **`.gitignore` hardened:** Excludes `.env`, `.env.*` (except `.env.example`), `.streamlit/secrets.toml`, `data/`, `*.db`, `.venv/`, `.venv-browser/`, `reports/*`
+- [x] **SQLite healthy & backed up:** `272.0 KB`, `integrity=ok`, `FK_CHECK=[]`; backups in `data/backups/`
+- [x] **Mock records archived & excluded:** `Run #2` (`is_mock=1`) excluded from live UI/analytics/exports
+- [x] **Live server healthy:** `http://127.0.0.1:8501` returning HTTP `200`, `64.8 MB` WS / `54.8 MB` Private idle RAM
+- [x] **Post-hardening Chromium smoke check:** `0px` overflow and `0` `stException` across `1440×900` & `390×844` on `Evaluate`, `Results`, and `Settings`; upright `Source Serif 4 Bold 700` model names verified at `24px`/`21px`
+- [ ] **Merge `feat/noire-responsive-ui` → `main`** *(blocked pending user approval)*
+- [ ] **Create/push GitHub repo (`private` recommended)** *(blocked pending user approval)*
+- [ ] **Rotate `GEMINI_API_KEY`** *(recommended if the earlier `.env.example` leak was ever shared outside this machine)*
+- [ ] **Deploy to Streamlit Community Cloud (`CLOUD_MODE=true`)** *(NOT performed; awaiting user approval)*
 
 ---
 
-## 4. Recommended Deployment Steps (Only After User Approval)
+## 4. Streamlit Community Cloud Deployment Steps (Only After User Approval)
 
-1. Visually inspect the updated local dashboard at `http://127.0.0.1:8501` (especially `Results` Sections B–E and `Compare` percentage axes).
+1. Approve merging `feat/noire-responsive-ui` into `main`.
 2. Rotate `GEMINI_API_KEY` in Google AI Studio if there is any chance the earlier key was exposed outside this machine.
-3. Initialize Git inside `d:\pojects\ai-evaluation-pipeline`, verify `git status` excludes `.env`, `data/`, `.venv/`, and `.streamlit/secrets.toml`, and run a staged secret scan before the first commit.
-4. Push to a **private** GitHub repository (strongly recommended while no login layer exists).
-5. Connect the repo to Streamlit Community Cloud with `app.py` as entrypoint, set `GEMINI_API_KEY` inside **App Settings → Secrets** (never in source code), and keep the app access restricted to authorized viewers.
-6. After deploy, verify startup without Ollama, run 1 smoke math prompt (`23 + 65`), and confirm export downloads work (since cloud SQLite is ephemeral).
+3. Create a **private** GitHub repository and push `main` (confirm `.env`, `.streamlit/secrets.toml`, `data/`, `.venv/`, and `.venv-browser/` remain untracked).
+4. In Streamlit Community Cloud, create the app pointing to `app.py` and configure **App Settings → Secrets**:
+   ```toml
+   CLOUD_MODE = "true"
+   DEFAULT_PROVIDER = "gemini"
+   # Only set GEMINI_API_KEY if app viewer access is strictly restricted to authorized users:
+   GEMINI_API_KEY = "your_free_tier_key_here"
+   ```
+5. Restrict app access to authorized viewers (never leave an owner-keyed instance public).
+6. After deploy, verify startup without Ollama, run 1 smoke math prompt (`23 + 65`), and confirm CSV/JSON exports download cleanly.
 
 ---
 
-## 5. Stop Gate
+## 5. Section 16 Approval Stop Gate
 
-**No GitHub push and no cloud deployment have been executed.** Deployment remains paused pending explicit user review and approval of [FINAL_TEST_REPORT.md](file:///d:/pojects/ai-evaluation-pipeline/FINAL_TEST_REPORT.md) and this document.
+**No merge to `main`, no GitHub remote/push, no secret configuration, and no cloud deployment have been executed.** Proceeding to Phase 09 requires explicit user approval after reviewing:
+- [FINAL_TEST_REPORT.md](file:///d:/pojects/ai-evaluation-pipeline/FINAL_TEST_REPORT.md)
+- [SECURITY_AUDIT.md](file:///d:/pojects/ai-evaluation-pipeline/SECURITY_AUDIT.md)
+- [DEPLOYMENT_READINESS.md](file:///d:/pojects/ai-evaluation-pipeline/DEPLOYMENT_READINESS.md)

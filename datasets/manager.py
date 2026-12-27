@@ -313,13 +313,35 @@ def load_sample_questions(path: Path = SAMPLE_JSON_PATH) -> list[dict[str, Any]]
     return result.records
 
 
+def sanitize_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula injection (CWE-1236) on CSV export.
+
+    Prefixes strings beginning with =, +, @, tab, CR, or non-numeric '-' with a
+    single quote so Excel/Sheets treat them strictly as text.
+    """
+    if not isinstance(value, str):
+        return value
+    if not value:
+        return value
+    first = value[0]
+    if first in ("=", "+", "@", "\t", "\r"):
+        return "'" + value
+    if first == "-":
+        try:
+            float(value.replace(",", ""))
+            return value
+        except ValueError:
+            return "'" + value
+    return value
+
+
 def records_to_csv_bytes(records: list[dict[str, Any]]) -> bytes:
-    """Serialize question records into UTF-8 CSV bytes."""
+    """Serialize question records into UTF-8 CSV bytes with formula-injection protection."""
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=list(REQUIRED_COLUMNS), extrasaction="ignore")
     writer.writeheader()
     for row in records:
-        writer.writerow({k: row.get(k, "") for k in REQUIRED_COLUMNS})
+        writer.writerow({k: sanitize_csv_cell(row.get(k, "")) for k in REQUIRED_COLUMNS})
     return buf.getvalue().encode("utf-8")
 
 

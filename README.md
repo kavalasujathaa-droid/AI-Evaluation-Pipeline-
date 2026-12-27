@@ -2,7 +2,7 @@
 
 A lightweight, zero-budget Python & Streamlit workspace for evaluating **multiple real AI models** (Google Gemini free tier + dynamically discovered local Ollama models), independently verifying answers where possible, and comparing evidence-backed results.
 
-Designed for **Windows 11**, **Python 3.11**, and **8 GB RAM** laptops. Never enables paid subscriptions, billing, Groq, or automatic model downloads. Public Mock/Demo mode has been removed from the UI (internal mock fixtures remain strictly for automated tests).
+Designed for **Windows 11**, **Python 3.11**, and **8 GB RAM** laptops. Never enables paid subscriptions, billing, or automatic model downloads. Public Mock/Demo mode has been removed from the UI (internal mock fixtures remain strictly for automated tests).
 
 ---
 
@@ -22,14 +22,14 @@ Designed for **Windows 11**, **Python 3.11**, and **8 GB RAM** laptops. Never en
   - **Multi-Model Agreement Analysis** (explicitly never treated as proof of truth)
 - **CSV, JSON & DOCX Datasets:** Upload Q&A tables, numbered questions, Q&A paragraphs, or reference documents safely (`python-docx`, size/ZIP/macro/encryption guards), edit extracted questions, and jump straight to `Evaluate`.
 - **SQLite History (`v2`, 8 Tables):** Stores models, datasets, questions, reference documents, runs with heartbeats, responses, verification evidence, manual review revisions, and redacted error logs. Automatically recovers abandoned `running` runs to `interrupted` with resume support. **API keys are never stored in SQLite.**
-- **6-Section NOIRÉ Responsive Workspace (`Boska` + `Satoshi`, Light + Dark):**
+- **6-Section NOIRÉ Responsive Workspace (Light + Dark, Custom 3-Font System):**
   1. **Evaluate** (Quick, Dataset, and Document evaluation)
   2. **Results** (evidence-first cards + mobile stacked comparison cards + interrupted-run recovery)
   3. **Compare** (verified accuracy, reference agreement, latency, reliability)
   4. **Datasets** (CSV/JSON/DOCX upload + 36Q starter benchmark)
-  5. **Models** (live Gemini status + dynamically discovered Ollama models)
-  6. **Settings** (Appearance → Typography `14–23px`, masked keys, Ollama URL, DB backup, archived mock records, Colab import)
-- **Design Attribution & Licensing:** Visual language adapted from the official free [NOIRÉ — Hotel](https://www.framer.com/marketplace/templates/noir-hotel/) template by Shohag Sorkar (`@shohag-sorkar`, Framer Limited license; no hotel imagery or restricted template assets redistributed). `Boska` and `Satoshi` load via Fontshare under the ITF Free Font License (FFL) with local system fallbacks. See [NOIRE_DESIGN_TOKENS.md](docs/NOIRE_DESIGN_TOKENS.md).
+  5. **Models** (live Gemini status + dynamically discovered Ollama models + optional providers)
+  6. **Settings** (Appearance → Typography `14–23px`, masked keys, Ollama URL [disabled in `CLOUD_MODE`], DB backup [disabled in `CLOUD_MODE`], archived mock records, Colab import)
+- **Design Attribution & Licensing:** Visual palette, layout proportions, and sharp `0px` geometry adapted from the official free [NOIRÉ — Hotel](https://www.framer.com/marketplace/templates/noir-hotel/) template by Shohag Sorkar (`@shohag-sorkar`, Framer Limited license; no hotel imagery or restricted template assets redistributed). Typography is bundled locally under **SIL Open Font License 1.1** in `static/fonts/`: `Source Serif 4` (italic display headings and upright bold `700` AI model names), `IBM Plex Mono` (navigation, technical IDs, metrics), and `Inter` / `Inter Italic` (body text, tables, helper copy). See [NOIRE_DESIGN_TOKENS.md](docs/NOIRE_DESIGN_TOKENS.md).
 - **Standalone Google Colab Notebook:** `notebooks/AI_Evaluation_Pipeline.ipynb` runs independently using Colab Secrets and exports CSV/JSON files directly importable into the main app.
 
 ## Architecture
@@ -59,7 +59,7 @@ Python 3.11 · Streamlit · `google-genai` · `requests` · Pandas · RapidFuzz 
    ```bat
    setup.bat
    ```
-3. *(Optional)* Open `.env` and paste your own free-tier `GEMINI_API_KEY`. Leave blank to run in clearly labeled **MOCK / DEMO** mode.
+3. *(Optional)* Open `.env` and paste your own free-tier `GEMINI_API_KEY`. Public demo/mock mode is disabled in the UI; if neither Gemini nor Ollama is configured, the workspace reports an honest connection error.
 4. Launch the dashboard with one command:
    ```bat
    run.bat
@@ -86,7 +86,7 @@ Run the automated suite inside `.venv`:
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-See `TEST_REPORT.md` for executed test results, memory measurements, and explicit separation of mock vs. live API tests.
+See [FINAL_TEST_REPORT.md](FINAL_TEST_REPORT.md) (`118/118` tests passing), [SECURITY_AUDIT.md](SECURITY_AUDIT.md), [RESPONSIVE_TEST_REPORT.md](RESPONSIVE_TEST_REPORT.md), and [DEPLOYMENT_READINESS.md](DEPLOYMENT_READINESS.md).
 
 ## Google Colab Notebook
 
@@ -97,7 +97,7 @@ Open `notebooks/AI_Evaluation_Pipeline.ipynb` in Google Colab:
 
 ## Streamlit Community Cloud Notes
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Free Streamlit Community Cloud instances sleep after inactivity and local SQLite files may reset on restart. Keep `FORCE_MOCK_MODE=true` for public demos and never expose shared API keys.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [DEPLOYMENT_READINESS.md](DEPLOYMENT_READINESS.md). Free Streamlit Community Cloud instances sleep after inactivity and local SQLite files reset on restart. Set `CLOUD_MODE = "true"` in Secrets, restrict app access to authorized viewers, and never expose a shared `GEMINI_API_KEY` on an unauthenticated public URL.
 
 ## Known Limitations
 

@@ -789,7 +789,7 @@ def _render_question_analysis(
         parts.append(f"Request failed: {', '.join(fail_m)}.")
     if not ver_ok and not ver_bad:
         parts.append("Correctness has not been independently established.")
-    st.markdown(f'<div class="ws-explain"><strong>Overall conclusion:</strong> {" ".join(parts)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="ws-explain"><strong>Overall conclusion:</strong> {html.escape(" ".join(parts))}</div>', unsafe_allow_html=True)
 
 
 def _retry_unsuccessful_for_run(repo: EvalRepository, settings: AppSettings, run: dict[str, Any]) -> None:
@@ -1937,16 +1937,21 @@ def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
         st.markdown(f'<div class="{cls}">{html.escape(res.message)}</div>', unsafe_allow_html=True)
 
     with st.expander("Ollama local server configuration"):
-        url_in = st.text_input("Ollama API base URL", value=_effective_ollama_url(settings), key="set_oll_url")
-        if st.button("Save URL & test Ollama", key="set_oll_test"):
-            st.session_state["ollama_base_url"] = url_in.strip().rstrip("/")
-            disc = _get_ollama_discovery(settings, force_refresh=True)
-            st.success(f"Connected ({len(disc.chat_models)} chat models).") if disc.connected else st.error(disc.error_message)
+        if settings.cloud_mode:
+            st.info("Cloud mode is active: local Ollama server configuration is disabled because cloud hosts cannot safely reach your laptop or private network.")
+        else:
+            url_in = st.text_input("Ollama API base URL", value=_effective_ollama_url(settings), key="set_oll_url")
+            if st.button("Save URL & test Ollama", key="set_oll_test"):
+                st.session_state["ollama_base_url"] = url_in.strip().rstrip("/")
+                disc = _get_ollama_discovery(settings, force_refresh=True)
+                st.success(f"Connected ({len(disc.chat_models)} chat models).") if disc.connected else st.error(disc.error_message)
 
     with st.expander("Database backup and health"):
         health = repo.check_integrity()
         st.write(f"Integrity: **{health['integrity']}** | Schema v{health['schema_version']} | Size: **{health.get('size_bytes', 0) / 1024:.1f} KB**")
-        if st.button("Backup database", key="set_db_backup"):
+        if settings.cloud_mode:
+            st.caption("Cloud mode note: local disk SQLite storage is ephemeral on Streamlit Community Cloud. Export CSV/JSON reports to retain results, and keep admin backups restricted.")
+        elif st.button("Backup database", key="set_db_backup"):
             dst = settings.database_path.parent / "backups" / f"ai_eval_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.db"
             repo.backup_database(dst)
             st.success(f"Saved backup: {dst.name}")

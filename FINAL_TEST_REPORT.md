@@ -1,33 +1,20 @@
-# AI Evaluation Pipeline — Final Test Report (Phase 08)
+# AI Evaluation Pipeline — Final Test Report (Phase 08 / 08.1 / 08.2)
 
 **Date:** 2026-12-27  
-**Evaluator Version:** `2.0.0`  
-**Database Schema Version:** `2` (8 tables, SQLite)  
+**Branch:** `feat/noire-responsive-ui` (base `main` at `be52c66`, no remote configured, nothing pushed)  
+**Evaluator Version:** `2.0.0` | **Database Schema Version:** `2` (8 tables, SQLite)  
 **Environment:** Windows 11, Python `3.11.9`, Streamlit `1.69.0`, `google-genai 1.75.0`, Ollama `0.40.5` (local, optional)  
-**Target Hardware:** 8 GB RAM laptop, RTX 3050 GPU (cloud providers run CPU-only with no GPU required)
+**Target Hardware:** 8 GB RAM laptop, RTX 3050 GPU (cloud providers run CPU-only without GPU)  
+**Dev Browser Test Environment:** `.venv-browser/` (Playwright `1.66.1` + Chromium `161.0.8219.4`, git-ignored, excluded from `requirements.txt`)
 
 ---
 
-## 1. Summary of Phase 08 Acceptance Fixes
+## 1. Release Verification Summary
 
-All 12 Phase 08 acceptance criteria were addressed without adding new features, redesigning the UI, or deploying:
-
-1. **Exact Status Separation Everywhere:** Added `CANONICAL_STATUSES` and `normalize_status_label()` in [charts.py](file:///d:/pojects/ai-evaluation-pipeline/ui/charts.py). Legacy `"Matches Provided Reference"` maps consistently to `"Reference Match"`. `model_correctness_chart()` and `compute_coverage_rows()` strictly separate all 8 buckets:
-   - `Verified Correct`
-   - `Verified Incorrect`
-   - `Reference Match` (grouped with `Evidence Supported`)
-   - `Partial Match`
-   - `Reference Mismatch` (grouped with `Evidence Conflict`)
-   - `Unverified` (grouped with `AI-Assessed`, `Pending Review`)
-   - `Incomplete Generation`
-   - `Request Failed`
-2. **Single Source of Truth Across UI, Charts, Tables & Recommendations:** `_derive_verification_status()` in [pages.py](file:///d:/pojects/ai-evaluation-pipeline/ui/pages.py), Section D `Simple Model Comparison`, all Plotly charts, and [recommendation.py](file:///d:/pojects/ai-evaluation-pipeline/evaluation/recommendation.py) all consume the exact same normalized statuses.
-3. **Fair Common-Question Accuracy Rankings:** `compute_model_recommendations()` ranks accuracy exclusively over `common_verified_qids` (the intersection of independently verified questions across compared models), displaying explicit denominators and verification coverage.
-4. **Weighted Ranking Score ≠ Verified Accuracy:** Hero recommendation panels, formulas, and explanations explicitly label the 0–100 weighted ranking score as `"priority index, NOT overall model accuracy"`, separated from actual verified accuracy (%).
-5. **Percentage Chart Axes Strictly Capped at 0–100%:** `verified_accuracy_chart()`, `completion_rate_chart()`, `category_performance_chart()`, and `historical_performance_chart()` enforce `range=[0, 100]` (`dtick=25`, `cliponaxis=False`, right margin `118` where labels sit outside).
-6. **Readability, Contrast & Truncation Fixes:** Sharpened secondary text contrast in [theme.py](file:///d:/pojects/ai-evaluation-pipeline/ui/theme.py) (`#4F4347` light, `#DACAD0` dark), applied font scaling to `[data-testid="stDataFrame"] *`, and replaced truncating `st.metric(..., [:24])` use-case cards in Section C with full-wrapping `.ws-usecase-card` containers (`overflow-wrap: anywhere`).
-7. **Preserved Existing Evaluation:** Database backed up before verification to [ai_eval_backup_phase08.db](file:///d:/pojects/ai-evaluation-pipeline/data/backups/ai_eval_backup_phase08.db) (`258,048` bytes). `Run #24` (`K01`–`K06`, 12 rows) preserved completely intact.
-8. **Docstring & Test Hygiene:** Fixed an em dash in `ui/charts.py` docstring, updated two stale test assertions (`test_critical_repair.py:254`, `test_phase08_acceptance.py:78`), and isolated `test_ui_smoke.py` from persisted user UI preferences (`data/ui_preferences.json`, currently `{"theme": "dark", "font_size_px": 20}`) and from multi-dataset default selection order.
+1. **Feature & Design Freeze Preserved:** Authorized NOIRÉ color palette and latest typography unchanged (`Source Serif 4` italic headings + upright `Source Serif 4 Bold 700` model names at `24px` desktop / `21px` mobile, `IBM Plex Mono` identifiers/metrics/nav, `Inter` body + italic helper text; all locally bundled under SIL OFL 1.1).
+2. **Exact Status Separation & Fairness:** All 8 normalized statuses (`Verified Correct`, `Verified Incorrect`, `Reference Match`, `Partial Match`, `Reference Mismatch`, `Unverified`, `Incomplete Generation`, `Request Failed`) remain strictly separated across charts, tables, and recommendations. Percentage axes capped at `0–100%`. Accuracy rankings compare exclusively `common_verified_qids` with explicit denominators and clearly separate the 0–100 weighted priority index from verified accuracy.
+3. **Security Hardening Complete (H1–H6):** Fixed reflected/stored XSS in `Overall conclusion`, CSV formula injection (CWE-1236) on exports, AI Judge XML fence breakout, `CLOUD_MODE` guard for hosted deployments, and restore file size/empty checks. See [SECURITY_AUDIT.md](file:///d:/pojects/ai-evaluation-pipeline/SECURITY_AUDIT.md).
+4. **Live Data Preserved Intact:** `Run #24` (`K01–K06`, 12 rows) and `Run #25` (`U01–U04` & `R01–R02`, 6 rows) intact in `data/ai_eval.db`; archived mock `Run #2` (`is_mock=1`) remains isolated from live UI/analytics/exports. Backups preserved at [ai_eval_backup_phase08.db](file:///d:/pojects/ai-evaluation-pipeline/data/backups/ai_eval_backup_phase08.db) and `data/backups/pre_noire_20261227/`.
 
 ---
 
@@ -35,84 +22,102 @@ All 12 Phase 08 acceptance criteria were addressed without adding new features, 
 
 Command: `.\.venv\Scripts\python.exe -m pytest -q -W default`
 
-- **Result:** **`112 passed in 41.01s`** (`0` failed, `0` skipped, `0` warnings)
-- Includes new Phase 08 acceptance tests in [test_phase08_acceptance.py](file:///d:/pojects/ai-evaluation-pipeline/tests/test_phase08_acceptance.py):
-  - All 8 exact statuses separated in stacked distribution chart & coverage rows
-  - Fair common-question accuracy ranking (`common_verified_qids`) and explicit priority-index vs accuracy wording
-  - All percentage chart axes strictly capped at `[0, 100]`
-  - Existing UI smoke, dual-theme, font-size persistence, zero forbidden colors/em-dashes, provider error handling, reference math validation, DOCX parsing, database integrity, backup/restore, and Colab compatibility tests.
+- **Result:** **`118 passed in 17.79s`** (`0` failed, `0` skipped, `0` warnings)
+  - `112` baseline tests (evaluation engine, reference math AST validator, verification, DOCX/CSV/JSON parsers, providers/error handling, SQLite schema/integrity/backup/restore, recommendations, UI smoke, dual themes, font scaling, forbidden color/em-dash lints, Colab compatibility)
+  - `6` new Phase 08.1 security hardening tests in [test_security_hardening.py](file:///d:/pojects/ai-evaluation-pipeline/tests/test_security_hardening.py) (CSV formula neutralization, malicious export CSV neutralization, AI Judge XML fence breakout defense, backup restore empty/corrupt rejection, `CLOUD_MODE` forcing Gemini default, HTML escaping on `Overall conclusion`).
 
 ---
 
-## 3. Preserved Live Multi-Model Evaluation (`Run #24`)
+## 3. 24-Question `AI_Evaluation_Test_Dataset.docx` Deterministic Acceptance Audit
 
-- **Run ID:** `24` (`AI_Evaluation_Test_Dataset (2026-12-27 19:10)`)
-- **Dataset:** `Dataset #2` (`AI_Evaluation_Test_Dataset`, `24` questions imported from `AI_Evaluation_Test_Dataset.docx`)
-- **Questions Evaluated:** `K01`–`K06` (`6` questions × `2` models = **`12` rows preserved**)
-- **Models:** `gemini-3.5-flash-lite` (cloud, free tier) & `qwen3:1.7b` (local Ollama)
-- **Requests:** `12` completed, `0` failed
+Source: [AI_Evaluation_Test_Dataset.docx](file:///d:/pojects/ai-evaluation-pipeline/notebooks/AI_Evaluation_Test_Dataset.docx) (`37,961` bytes, parsed in **`180.4 ms`**, `OK: True`, `24` questions, `0` errors).
 
-### Exact Per-Status Counts & Fair Comparison (`Run #24`)
+- **With reference (`16` questions):**
+  - `K01`–`K04` → `Verified Correct` (`1.0`, `math_ast`)
+  - `K05`–`K08`, `K10`–`K14` → `Matches Provided Reference` (`1.0`, `reference_match`)
+  - `K09` (code snippet vs `'def'`) → `Partial Match` (`None`, `reference_match`)
+  - `R01` (`ref='50'`), `R02` (`ref='100'`) → `Reference Mismatch` (`None`, `math_ast`, **NOT penalized against the model**)
+- **Without expected answer (`8` questions):**
+  - `U01`–`U04` → `Verified Correct` (`1.0`, `math_ast`)
+  - `U05`–`U08` → `Unverified` (`None`, `none`)
 
-| Model | Verified Correct | Verified Incorrect | Reference Match | Partial Match | Mismatch | Unverified | Incomplete | Failed | Common Verified Accuracy (`K01`, `K02`, `K04`) | Coverage | Completion | Avg Latency | Ranking Score (0–100 Priority Index, NOT Accuracy) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `gemini-3.5-flash-lite` | `4` | `0` | `2` | `0` | `0` | `0` | `0` | `0` | **`3/3` (`100.0%`)** | `4/6` (`66.7%`) | `6/6` (`100.0%`) | `2.36 s` | **`100.0/100`** |
-| `qwen3:1.7b` | `1` | `2` | `2` | `1` | `0` | `0` | `0` | `0` | **`1/3` (`33.3%`)** | `3/6` (`50.0%`) | `6/6` (`100.0%`) | `21.70 s` | **`44.4/100`** |
-
-- **Common verified questions:** `['K01', 'K02', 'K04']` (`K03` excluded from common accuracy denominator because `qwen3:1.7b` scored `Partial Match`; `K05` and `K06` are `Reference Match`, not independently verified).
-- **Balanced Ranking Formula:** `ranking_score = 100 * (0.50 * common_verified_accuracy + 0.25 * speed_norm + 0.25 * completion_rate)`.
-- **Category Winner:** `Mathematics` → `gemini-3.5-flash-lite (100.0%)`.
-- **Reliability:** `Tie: gemini-3.5-flash-lite, qwen3:1.7b (100.0%)`.
+*(Note: Live Gemini runs were intentionally kept quota-conscious: `K01–K06` in `Run #24`, `U01–U04` & `R01–R02` in `Run #25`. Remaining `K07–K14` and `U05–U08` were verified deterministically above and were NOT rerun live against Gemini to avoid unnecessary API usage.)*
 
 ---
 
-## 4. Quota-Conscious Live Gemini Batch (`Run #25`: `U01–U04` & `R01–R02`)
+## 4. Preserved Live Multi-Model & Quota-Conscious Evaluations
 
-Executed against live free-tier `gemini-3.5-flash-lite` (`6` requests, `0` failures, avg latency `3.72 s`). Completed cases `K01`–`K06` were NOT rerun.
+### `Run #24` (`K01`–`K06`, `gemini-3.5-flash-lite` & `qwen3:1.7b`, `12` rows)
 
-| Question | Reference Provided | Model Response (prefix) | Verification Status | Final Score | Latency (ms) | Total Tokens |
-| :--- | :--- | :--- | :--- | :---: | :---: | :---: |
-| `U01` (`23 + 65`) | *(none)* | `88` | **`Verified Correct`** | `1.0` | `5334.9` | `9` |
-| `U02` (`144 / 12`) | *(none)* | `12` | **`Verified Correct`** | `1.0` | `1692.7` | `10` |
-| `U03` (`3 * (17 - 5)`) | *(none)* | `To solve this expression...` (final: `36`) | **`Verified Correct`** | `1.0` | `6495.0` | `95` |
-| `U04` (`(48 + 12) / 5`) | *(none)* | `To solve this expression...` (final: `12`) | **`Verified Correct`** | `1.0` | `3473.2` | `98` |
-| `R01` (`25 + 45`) | `50` *(intentionally wrong)* | `70` | **`Reference Mismatch`** | `None` *(not penalized)* | `2633.0` | `9` |
-| `R02` (`12 * 9`) | `100` *(intentionally wrong)* | `12 * 9 = 108` | **`Reference Mismatch`** | `None` *(not penalized)* | `2690.0` | `16` |
+| Model | Verified Correct | Verified Incorrect | Reference Match | Partial Match | Mismatch | Unverified | Incomplete | Failed | Common Verified Accuracy (`K01`, `K02`, `K04`) | Coverage | Avg Latency | Balanced Ranking Score (0–100 Index, NOT Accuracy) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `gemini-3.5-flash-lite` | `4` | `0` | `2` | `0` | `0` | `0` | `0` | `0` | **`3/3` (`100.0%`)** | `4/6` (`66.7%`) | `2.36 s` | **`100.0/100`** |
+| `qwen3:1.7b` | `1` | `2` | `2` | `1` | `0` | `0` | `0` | `0` | **`1/3` (`33.3%`)** | `3/6` (`50.0%`) | `21.70 s` | **`44.4/100`** |
 
-- **Known Minor Logging Observation:** On `U01`–`U04`, `evaluation_scores.evaluation_method` records `manual_review` while `verification_status` is accurately `Verified Correct` and `final_score` is `1.0` (`auto_score=None`). This does not affect scoring, charts, or recommendations, and is logged honestly as a future minor cleanup item.
+*(Exact live DB rows re-verified via read-only SQLite query: `RUN24_COUNT: 12`, `gemini-3.5-flash-lite` latencies `1497.1–3844.9 ms`, `qwen3:1.7b` latencies `3910.3–54934.3 ms`, all `success=1`.)*
 
-### Remaining `AI_Evaluation_Test_Dataset.docx` Questions (NOT Rerun Live in Phase 08)
+### `Run #25` (`U01`–`U04` & `R01`–`R02`, `gemini-3.5-flash-lite`, `6` rows)
 
-To conserve free-tier Gemini quota, the following `12` questions from `Dataset #2` were **not executed live** during Phase 08 and remain pending for a future user-triggered run:
-
-- **`K07`–`K14` (8 questions):** `K07` (Knowledge), `K08` (Knowledge), `K09` (Programming), `K10` (Programming), `K11` (Programming), `K12` (Reasoning), `K13` (Reasoning), `K14` (Instructions).
-- **`U05`–`U08` (4 questions):** `U05` (Knowledge, no ref), `U06` (Programming, no ref), `U07` (Reasoning, no ref), `U08` (Open-ended, no ref).
-
-No live results are claimed for these 12 items.
+| Question | Verification Status | Final Score | Latency (ms) | Total Tokens |
+| :--- | :--- | :---: | :---: | :---: |
+| `U01` | `Verified Correct` | `1.0` | `5334.9` | `9` |
+| `U02` | `Verified Correct` | `1.0` | `1692.7` | `10` |
+| `U03` | `Verified Correct` | `1.0` | `6495.0` | `95` |
+| `U04` | `Verified Correct` | `1.0` | `3473.2` | `98` |
+| `R01` | `Reference Mismatch` | `None` *(not penalized)* | `2633.0` | `9` |
+| `R02` | `Reference Mismatch` | `None` *(not penalized)* | `2690.0` | `16` |
 
 ---
 
-## 5. Dependency, Security, Database & Cloud Checks
+## 5. Measured Performance, Database & Environment Health (Phase 08.2)
 
-| Check | Result | Evidence |
+All figures below were measured directly on this Windows 11 host during final release verification:
+
+| Metric | Measured Value | Conditions |
 | :--- | :--- | :--- |
-| Dependency health (`pip check`) | **PASS** | `No broken requirements found.` |
-| Minimal dependency footprint | **PASS** | [requirements.txt](file:///d:/pojects/ai-evaluation-pipeline/requirements.txt): 10 lightweight packages (`streamlit`, `google-genai`, `requests`, `pandas`, `rapidfuzz`, `scikit-learn`, `plotly`, `python-dotenv`, `python-docx`, `pytest`) |
-| Credential exposure scan (source & docs, excluding `.env` & `data/`) | **PASS** | `0` matches for `AIza...`, `sk-...`, `gsk_...` |
-| `.env.example` check | **PASS** | Placeholder only (`your_gemini_free_tier_api_key_here`), optional keys blank |
-| `.gitignore` check | **PASS** | Ignores `.venv/`, `.env`, `.env.*` (`!.env.example`), `.streamlit/secrets.toml`, `data/`, `*.db`, `reports/*` |
-| SQLite integrity & FK check | **PASS** | `data/ai_eval.db` (`274,432` bytes), `integrity_check = ok`, `foreign_key_check = []`, `user_version = 2` |
-| SQLite secrets scan | **PASS** | `DB_SECRET_HITS = 0` |
-| Mock archive isolation | **PASS** | `22` live runs, `1` archived mock run (`is_mock=1`, `Run #2`), excluded from live UI/analytics/exports (`85` total response rows) |
-| Cloud behavior without local Ollama | **PASS** | Unreachable `http://127.0.0.1:19999` returns `connected=False, models=[]` cleanly with no crash or fallback |
-| Live server health & memory (`127.0.0.1:8501`) | **PASS** | HTTP `200` on `/_stcore/health`; **`68.8 MB` WS / `55.4 MB` Private** combined (Python `PID 5276`: `64.6 MB` WS / `54.7 MB` Private / `5.17 s` CPU + launcher `PID 17568`: `4.2 MB` WS / `0.7 MB` Private) |
+| Live server health (`http://127.0.0.1:8501/_stcore/health`) | HTTP **`200`** (`ok`) | Post-hardening fresh process (`PID 5284`) |
+| Idle RAM (Python server process) | **`64.8 MB` WS / `54.8 MB` Private** | Measured right after startup (`CPU: 1.31 s`) |
+| Cold module import time (`config, providers, evaluation, database, datasets, ui`) | **`48.7 ms`** *(42.6–83.0 ms across runs)* | Local `.venv` Python `3.11.9` |
+| DOCX parse time (`AI_Evaluation_Test_Dataset.docx`, 37,961 B, 24Q) | **`180.4 ms`** | Validated archive + XML + question extraction |
+| SQLite `list_runs` query (avg of 25 runs) | **`0.179 ms`** | Read-only URI connection on `data/ai_eval.db` |
+| SQLite `get_run_24` join query (avg of 25 runs) | **`0.118 ms`** | Read-only join `ai_responses` + `evaluation_scores` |
+| SQLite database size | **`278,528` bytes (`272.0 KB`)** | `user_version = 2`, 8 tables (`ai_responses: 87`, `evaluation_scores: 87`, `evaluation_runs: 24` [23 live, 1 archived mock], `datasets: 2`, `test_questions: 60`, `documents: 1`, `models: 15`, `error_logs: 7`) |
+| SQLite integrity & foreign keys | **`ok` / `[]`** | Zero corruption, zero orphan references |
+| Cloud degradation without Ollama (`127.0.0.1:19999`) | **`31.7 ms`**, `connected=False`, `models=0` | Clean error message, zero crash or mock fallback |
+| Dependency check (`pip check`) | **`No broken requirements found.`** | 10 lightweight direct deps in `requirements.txt` |
 
 ---
 
-## 6. Verification Caveats & Honest Unverified Items
+## 6. Browser Verification (Post-Hardening Headless Chromium Smoke Check)
 
-- **Automated browser visual check:** Remote Chrome debugging (`DevToolsActivePort`) was unavailable during this run; visual confirmation of layout relies on the **user-provided browser screenshots** referenced in the Phase 08 brief plus Streamlit `AppTest` verification across all 6 sections.
-- **Git history / remote repo:** `d:\pojects\ai-evaluation-pipeline` is currently **not a Git repository** (`NOT_A_GIT_REPO`), so no commit/push history scan could be run.
-- **Key rotation advisory:** If the Gemini API key accidentally placed in `.env.example` earlier in the project lifecycle was ever shared or committed outside this local machine, rotate it in Google AI Studio before publishing anywhere.
-- **Remaining 12 DOCX questions:** `K07`–`K14` and `U05`–`U08` were intentionally skipped live to protect free-tier quota.
-- **Google Colab cloud execution:** Notebook syntax/schema checked locally in Phase 07, not executed inside a live Google Colab cloud session in Phase 08.
+Earlier full 15-viewport responsive verification (`63/63` checks, `0px` overflow) and 3-font verification are recorded in [RESPONSIVE_TEST_REPORT.md](file:///d:/pojects/ai-evaluation-pipeline/RESPONSIVE_TEST_REPORT.md). Post-hardening smoke check against `http://127.0.0.1:8501` (`headless Chromium`, emulation only, not physical phone):
+
+| Viewport | Page | Horizontal Overflow | `stException` | Key Checks | Console Errors |
+| :---: | :--- | :---: | :---: | :--- | :--- |
+| `1440×900` | `Evaluate` | `0px` | `false` | Loaded cleanly | `0` |
+| `1440×900` | `Results` | `0px` | `false` | `Overall conclusion` rendered & escaped; model name **`Source Serif 4`, weight `700`, `normal`, `23.9984px`** | `0` |
+| `1440×900` | `Settings` | `0px` | `false` | `Ollama local server configuration` & `Database backup and health` rendered | Transient `Download Button source error - 404` on rapid `Results`→`Settings` unmount (`Settings` has no download buttons; non-fatal) |
+| `390×844` | `Evaluate` | `0px` | `false` | Loaded cleanly; `7` fonts including `Source Serif 4` loaded | `0` |
+| `390×844` | `Results` | `0px` | `false` | `Overall conclusion` rendered & escaped; model name **`Source Serif 4`, weight `700`, `normal`, `21px`** | `0` |
+| `390×844` | `Settings` | `0px` | `false` | `Ollama local server configuration` & `Database backup and health` rendered | `0` |
+
+---
+
+## 7. Security & Credential Checks Summary
+
+Full details in [SECURITY_AUDIT.md](file:///d:/pojects/ai-evaluation-pipeline/SECURITY_AUDIT.md):
+- `GIT_HISTORY_SECRET_HITS: []` (all 6 commits scanned)
+- `DIFF_SECRET_HITS: 0`
+- `DB_SECRET_HITS: 0`
+- Dangerous sinks (`eval`, `exec`, `pickle`, `subprocess`, `os.system`, `shell=True`, `yaml.load`): `0`
+- OSV.dev: `0` advisories in all runtime dependencies except transitive `pillow 13.0.0` (1 MODERATE `ImageMath` advisory, unreachable); `pytest 8.4.2` has 2 MODERATE dev-only tmpdir advisories (not used at runtime).
+
+---
+
+## 8. Honest Caveats & Unverified Items
+
+- **Physical mobile device testing:** Only headless Chromium viewport emulation was executed; no physical Android/iOS handset was tested.
+- **Remaining 12 DOCX questions live execution:** `K07–K14` and `U05–U08` were verified deterministically (Section 3) and intentionally skipped live to save free-tier Gemini quota.
+- **Google Colab live cloud execution:** Verified locally for syntax/compatibility in Phase 07; not run inside a live Colab cloud session during Phase 08.
+- **Minor logging observation:** On `Run #25` `U01–U04`, `evaluation_scores.evaluation_method` records `manual_review` while `verification_status` is accurately `Verified Correct` and `final_score` is `1.0`. Does not impact charts, rankings, or correctness counts.
+- **Clean-install temp venv test:** Not re-executed from scratch on network (sandbox has no network); verified existing `.venv` via `pip check` (`No broken requirements found.`) and exact package version audit.

@@ -1,30 +1,29 @@
 # Deployment Guide — Streamlit Community Cloud
 
-## Important Free-Tier Limitations
+## Important Free-Tier & Security Limitations
 
-1. **App Sleep:** Free Streamlit Community Cloud apps go to sleep after periods of inactivity and wake up on the next visit.
-2. **Ephemeral SQLite Storage:** Local files inside the container (including `data/ai_eval.db`) may be wiped when the app restarts, redeploys, or sleeps. Always back up results using **Evaluation History → Download Full Backup (CSV / JSON)**.
-3. **Never Expose Shared API Keys:** Do not commit `.env` or `.streamlit/secrets.toml` to GitHub, and do not share personal API keys in a public demo without authentication and usage protection.
+1. **No Built-in User Login / Isolation:** Every visitor shares one SQLite database and configured server secrets. **Do NOT deploy publicly with a shared `GEMINI_API_KEY`.** Keep the app restricted to authorized viewers, or omit `GEMINI_API_KEY` from server secrets so each user supplies their own key in session memory only (never persisted to disk or SQLite).
+2. **Ephemeral SQLite Storage:** Container storage (`data/ai_eval.db`) resets on redeploy, restart, or sleep wake-up. Export CSV/JSON reports regularly to retain evaluation results.
+3. **No Local Ollama on Cloud:** Cloud containers cannot reach `http://127.0.0.1:11434`. Set `CLOUD_MODE = "true"` to force `gemini` as default and disable local Ollama URL configuration and admin disk backup controls.
+4. **App Sleep:** Free Streamlit Community Cloud apps hibernate after inactivity and take several seconds to wake.
 
-## Safe Public Demo Configuration
+## Recommended Private / Restricted Configuration
 
 Set the following in **Streamlit Community Cloud → App Settings → Secrets**:
 
 ```toml
-DEFAULT_PROVIDER = "mock"
-FORCE_MOCK_MODE = "true"
-```
-
-This keeps public deployments in clearly labeled **MOCK / DEMO** mode with zero API cost and zero risk of quota abuse.
-
-## Private Personal Deployment (Optional)
-
-If deploying only for private use with Streamlit access controls:
-
-```toml
+CLOUD_MODE = "true"
 DEFAULT_PROVIDER = "gemini"
-FORCE_MOCK_MODE = "false"
+# Only include GEMINI_API_KEY when viewer access is restricted to authorized users:
 GEMINI_API_KEY = "your_own_free_tier_key"
 ```
 
-Rotate keys immediately if they are ever exposed.
+*(Never commit `.env` or `.streamlit/secrets.toml` to GitHub. Public Mock/Demo mode has been removed from the UI.)*
+
+## Bring-Your-Own-Key Restricted Deployment
+
+Omit `GEMINI_API_KEY` from Secrets and keep `CLOUD_MODE = "true"`. Authorized users can enter a temporary Gemini key in **Settings** (stored in session memory only, never persisted to disk or SQLite).
+
+## Key Rotation
+
+Rotate keys immediately in Google AI Studio if a key is ever exposed outside your local machine.

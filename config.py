@@ -279,6 +279,7 @@ class AppSettings:
     sequential_delay_seconds: float
     database_path: Path
     force_mock_mode: bool
+    cloud_mode: bool = False
 
     def to_safe_dict(self) -> dict[str, Any]:
         """Serializable settings dictionary guaranteed free of secrets."""
@@ -292,6 +293,7 @@ class AppSettings:
             "sequential_delay_seconds": self.sequential_delay_seconds,
             "database_path": str(self.database_path),
             "force_mock_mode": self.force_mock_mode,
+            "cloud_mode": self.cloud_mode,
         }
 
 
@@ -319,8 +321,9 @@ def load_settings() -> AppSettings:
         db_path = BASE_DIR / db_path
 
     force_mock = get_setting("FORCE_MOCK_MODE", "false").lower() in {"1", "true", "yes"}
+    cloud_mode = get_setting("CLOUD_MODE", "false").lower() in {"1", "true", "yes"}
     default_provider = get_setting("DEFAULT_PROVIDER", "gemini").lower()
-    if default_provider not in {"gemini", "ollama"}:
+    if default_provider not in {"gemini", "ollama"} or (cloud_mode and default_provider == "ollama"):
         default_provider = "gemini"
 
     return AppSettings(
@@ -335,6 +338,7 @@ def load_settings() -> AppSettings:
         ),
         database_path=db_path,
         force_mock_mode=force_mock,
+        cloud_mode=cloud_mode,
     )
 
 
