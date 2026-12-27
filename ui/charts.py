@@ -17,7 +17,7 @@ import plotly.graph_objects as go
 from ui.theme import get_palette
 
 _FONT = "IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-_MODEL_FONT = "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif"
+_MODEL_FONT = "Source Serif 4, Georgia, Times New Roman, serif"
 _TITLE_FONT = "Source Serif 4, Georgia, Times New Roman, serif"
 
 CHART_CONFIG: dict[str, object] = {
