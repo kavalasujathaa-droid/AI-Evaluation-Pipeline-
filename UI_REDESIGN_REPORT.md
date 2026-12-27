@@ -1,41 +1,52 @@
-# UI Redesign Report — Premium Deep Burgundy & Warm Ivory (v3.0)
+# UI Redesign Report — Authorized NOIRÉ Responsive Adaptation
 
 **Date:** 2026-12-27  
-**Theme:** Deep Burgundy (`#800020` / `#4C0B20`) & Warm Ivory (`#FAF7F2`) + Dark Mode (`#171013` / `#25191E` / `#322027` / `#B85B76`)  
-**Typography:** `Manrope` (headings) & `Inter` (body) with local `Segoe UI` / system sans-serif fallbacks (zero external font requests)  
+**Branch:** `feat/noire-responsive-ui` (baseline `be52c66` preserved on `main`; backup in `data/backups/pre_noire_20261227/`)  
+**Reference Template:** [NOIRÉ — Hotel](https://www.framer.com/marketplace/templates/noir-hotel/) (`https://noirei.framer.website/`) by Shohag Sorkar (`@shohag-sorkar`), Framer Free / Limited license  
+**Extracted Token Spec:** [NOIRE_DESIGN_TOKENS.md](file:///d:/pojects/ai-evaluation-pipeline/docs/NOIRE_DESIGN_TOKENS.md)  
+**Responsive Test Evidence:** [RESPONSIVE_TEST_REPORT.md](file:///d:/pojects/ai-evaluation-pipeline/RESPONSIVE_TEST_REPORT.md)  
 **Live URL:** `http://127.0.0.1:8501` (`/_stcore/health` HTTP `200`)
 
 ---
 
-## 1. Computed WCAG Contrast Ratios
+## 1. Design System Change (Burgundy Replaced by Official NOIRÉ)
 
-| Pairing | Contrast Ratio | WCAG Status |
-| :--- | :--- | :--- |
-| Ivory `#FAF7F2` on Deep Burgundy sidebar `#4C0B20` | **`14.28:1`** | PASS AAA |
-| White `#FFFFFF` on Primary Burgundy `#800020` | **`10.83:1`** | PASS AAA |
-| Primary text `#211A1C` on Warm Ivory `#FAF7F2` | **`15.99:1`** | PASS AAA |
-| Primary text `#211A1C` on White `#FFFFFF` | **`17.08:1`** | PASS AAA |
-| Secondary text `#62565A` on White `#FFFFFF` | **`7.00:1`** | PASS AAA |
-| Dark mode text `#F9F4F5` on `#171013` | **`17.22:1`** | PASS AAA |
-| Dark mode button `#FFFFFF` on `#800020` *(fixed from `#171013` on `#B85B76`, which was `4.28:1`)* | **`10.83:1`** | PASS AAA |
+The previous custom Burgundy & Ivory theme was replaced with the **exact authorized NOIRÉ design tokens** extracted directly from `https://noirei.framer.website/`:
 
-## 2. Key Product Experience Upgrades
+- **Dark Mode:** Obsidian `#0d0c0a`, Charcoal `#16140f`, Espresso `#221f19`, Cream `#f2ede4`, Ash `#a39c8f`, Brushed Gold `#b9966a`, Deep Gold `#a6835a`, Sage `#6e8b6a`, Terracotta `#a65a4e`
+- **Light Mode:** Warm Parchment `#f7f3ec`, Cream `#f2ede4`, Linen `#eee8dd`, Ink `#1a1813`, Umber `#6b655a`, Obsidian CTA `#0d0c0a`, Brushed Gold `#b9966a`, Sage `#6e8b6a`, Terracotta `#a65a4e`
+- **Typography:** `Boska` (`300`, `400`, `500` display serif) and `Satoshi` (`400`, `500`, `700` UI/body sans) loaded from Fontshare under the **ITF Free Font License (FFL)** (no font binaries redistributed in the repository; graceful `Georgia, serif` / system sans-serif offline fallbacks).
+- **Geometry & Motion:** Sharp `0px` corners, `box-shadow: none`, `1px` hairline borders, `cubic-bezier(0.22, 1, 0.36, 1)` micro-transitions gated behind `@media (hover: hover) and (pointer: fine)`, full `@media (prefers-reduced-motion: reduce)` support.
+- **Official Breakpoints:** `>= 1200px` (desktop), `810px – 1199.98px` (tablet), `<= 809.98px` (mobile), plus `<= 390px` compact smartphone tuning.
 
-1. **Deep Burgundy Sidebar & Warm Ivory Workspace:** Replaced washed-out pink tones with `#4C0B20` deep burgundy sidebar, crisp `#FAF7F2` ivory navigation labels, `#800020` active state, warm `#FAF7F2` workspace, and crisp `#FFFFFF` content panels.
-2. **Model Selection Workspace:** Replaced conventional dropdown with provider-grouped selectable cards (`Gemini`, `Groq`, `Ollama`, `OpenAI`, `Claude`, `DeepSeek`), search box, provider filter, Cloud/Local filter, `Select all available`, `Clear selection`, `Refresh models`, `Connect provider`, and prominent selected-model summary strip.
-3. **Flagship `Results` Page (Sections A–G in Exact Order):**
-   - **A. Evaluation Summary**
-   - **B. Best Model Recommendation** (deep burgundy `#4C0B20` hero panel with crisp ivory text, ranking priority selector, minimum 25% coverage guard)
-   - **C. Recommendations by Use Case** (accuracy, speed, reliability, local execution vs privacy distinction, category-specific)
-   - **D. Simple Model Comparison** (plain-English metrics table)
-   - **E. Graphical Performance Analysis** (all 8 redesigned charts: Verified Accuracy, Response Speed, Answer Distribution, Verification Coverage bars, Request Completion Rate, Category Performance, Question Heatmap, Historical Performance)
-   - **F. Question-Level Answer Analysis** (safe Markdown, truncation detection, Copy Answer, evidence & review controls)
-   - **G. Final Evaluation Conclusion** (deterministic plain-English summary)
-4. **Separated `Compare` Page:** Focused purely on cross-evaluation comparison on shared questions with compatibility warnings, lean table, and 3 key charts (`Results` links directly to `Compare`).
-5. **Plain-English Copy:** Uses `"Correct answers"`, `"Response time"`, `"Answers we could verify"`, `"Requests completed"` throughout primary UI; technical controls remain tucked inside Advanced Settings.
+## 2. Measured WCAG Contrast Ratios
 
-## 3. Verification Status
+| Pairing | Ratio | Status |
+| :--- | :---: | :---: |
+| Dark Cream `#f2ede4` on Obsidian `#0d0c0a` | `16.77:1` | PASS AAA |
+| Dark Cream `#f2ede4` on Charcoal `#16140f` | `15.78:1` | PASS AAA |
+| Dark Ash `#a39c8f` on Charcoal `#16140f` | `6.76:1` | PASS AA+ |
+| Dark Gold `#b9966a` on Obsidian `#0d0c0a` | `7.11:1` | PASS AAA |
+| Light Ink `#1a1813` on Parchment `#f7f3ec` | `16.04:1` | PASS AAA |
+| Light Umber `#6b655a` on Parchment `#f7f3ec` | `5.22:1` | PASS AA |
+| Light Umber `#6b655a` on Linen `#eee8dd` | `4.74:1` | PASS AA |
+| Primary Button `#0d0c0a` ↔ `#f2ede4` (both modes) | `16.77:1` | PASS AAA |
 
-- **Automated Pytest Suite:** **`107/107` passing** (`8/8` in `tests/test_ui_smoke.py` incl. `test_results_sections_a_to_g_render_with_real_data` and zero forbidden hex codes / zero em dashes).
-- **Live Server OS RAM & CPU (Idle):** `PID 9280` (`64.6 MB` WS / `54.8 MB` Private / `1.61s` CPU) + stub `PID 13460` (`4.3 MB` WS / `0.8 MB` Private) → **`68.9 MB` WS / `55.6 MB` Private combined**.
-- **Browser Screenshots (`1920x1080`, `1366x768`, `390x844`):** **BLOCKED / UNVERIFIED** (`DevToolsActivePort` `ENOENT` at `C:\Users\kaval\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`).
+*(Semantic Sage/Gold/Terracotta pills pair exact NOIRÉ borders/tints with high-contrast `#1a1813` or `#f2ede4` foreground text so labels stay AA/AAA without inventing unrelated hues.)*
+
+## 3. Files Modified & Preserved
+
+- **Modified (UI/config only):** `.streamlit/config.toml`, `app.py`, `ui/theme.py`, `ui/charts.py`, `ui/pages.py`
+- **Added:** `docs/NOIRE_DESIGN_TOKENS.md`, `RESPONSIVE_TEST_REPORT.md`
+- **Untouched:** All backend modules (`providers/`, `evaluation/`, `datasets/`, `database/`, `config.py`), `requirements.txt`, `notebooks/`, and all `tests/` (`112/112` passing).
+- **No Restricted Assets:** Zero hotel images, logos, or Framer-hosted binaries copied.
+
+## 4. Streamlit Platform Adaptations & Limitations
+
+1. Streamlit's fixed top chrome and collapsible sidebar drawer are styled in NOIRÉ aesthetics with high-contrast `44×44px` toggles and top clearance to prevent mobile heading overlap.
+2. `st.dataframe` renders via `<canvas>` (`glide-data-grid`); `Results` and `Compare` therefore switch cleanly to stacked HTML `.noire-mobile-row-card` panels at `<= 809.98px`.
+3. Exact Framer scroll choreography and custom full-screen overlay drawers are not safely replicable inside Streamlit without an approved frontend migration.
+
+## 5. Approval Gate
+
+Changes remain strictly on local branch `feat/noire-responsive-ui`. Nothing has been merged to `main`, pushed to GitHub, or deployed.

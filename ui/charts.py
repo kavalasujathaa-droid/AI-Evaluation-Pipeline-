@@ -1,12 +1,12 @@
-"""Premium Burgundy & Ivory Plotly chart suite (Phase 08 Acceptance Grade).
+"""NOIRÉ Plotly chart suite (Phase 08 Acceptance Grade + Responsive Adaptation).
 
 Guarantees:
 - Exact unified status separation across every chart, table, and recommendation:
   Verified Correct | Verified Incorrect | Reference Match | Partial Match |
   Reference Mismatch | Unverified | Incomplete Generation | Request Failed
 - Percentage axes strictly bounded to `[0, 100]`.
-- `cliponaxis=False` + generous right margin so bar labels never clip.
-- Titles and labels scale dynamically with global font-size preference.
+- `cliponaxis=False`, `automargin=True`, and generous margins so bar labels never clip.
+- Titles and labels use authorized NOIRÉ Boska/Satoshi stacks and scale with font size.
 """
 
 from __future__ import annotations
@@ -16,7 +16,14 @@ import plotly.graph_objects as go
 
 from ui.theme import get_palette
 
-_FONT = "Inter, Segoe UI, Arial, sans-serif"
+_FONT = "Satoshi, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif"
+_TITLE_FONT = "Boska, Georgia, Times New Roman, serif"
+
+CHART_CONFIG: dict[str, object] = {
+    "responsive": True,
+    "displaylogo": False,
+    "modeBarButtonsToRemove": ["lasso2d", "select2d", "autoScale2d"],
+}
 
 CANONICAL_STATUSES = (
     "Verified Correct",
@@ -53,25 +60,25 @@ def _status_colors(theme_name: str) -> dict[str, str]:
     p = get_palette(theme_name)
     if theme_name == "dark":
         return {
-            "correct": "#5BB982",
-            "incorrect": "#DC6B6B",
-            "ref_match": "#C693A2",
-            "partial": "#D49B4B",
-            "mismatch": "#A36F2A",
-            "unverified": "#8A7E83",
-            "incomplete": "#E0B25A",
-            "failed": "#6E263B",
+            "correct": "#6e8b6a",
+            "incorrect": "#a65a4e",
+            "ref_match": "#c9c0b2",
+            "partial": "#b9966a",
+            "mismatch": "#a6835a",
+            "unverified": "#a39c8f",
+            "incomplete": "#f2ede4",
+            "failed": "#221f19",
             "primary": p["chart_primary"],
         }
     return {
-        "correct": "#1F7347",
-        "incorrect": "#A62626",
-        "ref_match": "#8A4A5B",
-        "partial": "#C47F17",
-        "mismatch": "#8F5A0E",
-        "unverified": "#6E6468",
-        "incomplete": "#B58822",
-        "failed": "#4C0B20",
+        "correct": "#6e8b6a",
+        "incorrect": "#a65a4e",
+        "ref_match": "#a6835a",
+        "partial": "#b9966a",
+        "mismatch": "#6b655a",
+        "unverified": "#c9c0b2",
+        "incomplete": "#221f19",
+        "failed": "#0d0c0a",
         "primary": p["chart_primary"],
     }
 
@@ -107,26 +114,29 @@ def _apply_layout(
             text=title,
             x=0.0,
             xanchor="left",
-            y=0.96,
+            y=0.97,
             yanchor="top",
-            font=dict(family=_FONT, size=title_sz, color=p["text"]),
+            font=dict(family=_TITLE_FONT, size=title_sz, color=p["text"]),
         ),
+        autosize=True,
         paper_bgcolor=p["surface"],
         plot_bgcolor=p["surface"],
         font=dict(family=_FONT, size=lbl_sz, color=p["text"]),
-        height=max(height, 260 + max(0, lbl_sz - 14) * 14),
-        margin=dict(l=20, r=right_margin, t=(106 if show_legend else 64) + max(0, title_sz - 20) * 2, b=56),
+        height=max(height, 270 + max(0, lbl_sz - 14) * 16),
+        margin=dict(l=16, r=right_margin, t=(118 if show_legend else 68) + max(0, title_sz - 20) * 2, b=56),
         showlegend=show_legend,
         legend=dict(
             orientation="h",
             x=0.0,
             xanchor="left",
-            y=1.18,
-            yanchor="top",
-            font=dict(family=_FONT, size=lbl_sz, color=p["text"]),
+            y=1.02,
+            yanchor="bottom",
+            font=dict(family=_FONT, size=max(11, lbl_sz - 1), color=p["text"]),
             bgcolor="rgba(0,0,0,0)",
+            itemwidth=30,
         ),
         xaxis=dict(
+            automargin=True,
             title=dict(text=xaxis_title, font=dict(family=_FONT, size=lbl_sz, color=p["muted"])),
             tickfont=dict(family=_FONT, size=lbl_sz, color=p["text"]),
             gridcolor=p["chart_grid"],
@@ -231,18 +241,18 @@ def model_correctness_chart(df: pd.DataFrame, theme_name: str = "light") -> tupl
     st_all = _status_series(df)
 
     buckets = [
-        ("Verified Correct", ["Verified Correct"], c["correct"]),
-        ("Verified Incorrect", ["Verified Incorrect"], c["incorrect"]),
-        ("Reference Match", ["Reference Match", "Evidence Supported"], c["ref_match"]),
-        ("Partial Match", ["Partial Match"], c["partial"]),
-        ("Reference Mismatch", ["Reference Mismatch", "Evidence Conflict"], c["mismatch"]),
-        ("Unverified", ["Unverified", "AI-Assessed", "Pending Review"], c["unverified"]),
-        ("Incomplete Generation", ["Incomplete Generation"], c["incomplete"]),
-        ("Request Failed", ["Request Failed"], c["failed"]),
+        ("Verified Correct", ["Verified Correct"], c["correct"], "#f2ede4"),
+        ("Verified Incorrect", ["Verified Incorrect"], c["incorrect"], "#f2ede4"),
+        ("Reference Match", ["Reference Match", "Evidence Supported"], c["ref_match"], "#0d0c0a"),
+        ("Partial Match", ["Partial Match"], c["partial"], "#0d0c0a"),
+        ("Reference Mismatch", ["Reference Mismatch", "Evidence Conflict"], c["mismatch"], "#f2ede4"),
+        ("Unverified", ["Unverified", "AI-Assessed", "Pending Review"], c["unverified"], "#0d0c0a"),
+        ("Incomplete Generation", ["Incomplete Generation"], c["incomplete"], "#0d0c0a" if theme_name == "dark" else "#f2ede4"),
+        ("Request Failed", ["Request Failed"], c["failed"], "#f2ede4"),
     ]
 
     fig = go.Figure()
-    for name, matches, color in buckets:
+    for name, matches, color, txt_color in buckets:
         vals = [int(st_all.loc[df["model_id"] == m].isin(matches).sum()) for m in models]
         if sum(vals) == 0:
             continue
@@ -254,7 +264,7 @@ def model_correctness_chart(df: pd.DataFrame, theme_name: str = "light") -> tupl
             marker_color=color,
             text=[str(v) if v > 0 else "" for v in vals],
             textposition="inside",
-            insidetextfont=dict(family=_FONT, size=14, color="#FFFFFF"),
+            insidetextfont=dict(family=_FONT, size=14, color=txt_color),
         )
     fig.update_layout(barmode="stack")
     _apply_layout(fig, "Answer Distribution by Exact Status", theme_name, height=max(310, 155 + len(models) * 58), xaxis_title="Number of responses", right_margin=40)
@@ -345,11 +355,11 @@ def reliability_comparison_chart(df: pd.DataFrame, theme_name: str = "light") ->
         fail_vals.append(int((st_s == "Request Failed").sum()))
 
     fig = go.Figure()
-    fig.add_bar(name="Completed", y=models, x=comp_vals, orientation="h", marker_color=c["correct"], text=[str(v) if v else "" for v in comp_vals], textposition="inside", insidetextfont=dict(size=14, color="#FFFFFF"))
+    fig.add_bar(name="Completed", y=models, x=comp_vals, orientation="h", marker_color=c["correct"], text=[str(v) if v else "" for v in comp_vals], textposition="inside", insidetextfont=dict(size=14, color="#f2ede4"))
     if sum(inc_vals) > 0:
-        fig.add_bar(name="Incomplete Generation", y=models, x=inc_vals, orientation="h", marker_color=c["incomplete"], text=[str(v) if v else "" for v in inc_vals], textposition="inside", insidetextfont=dict(size=14, color="#FFFFFF"))
+        fig.add_bar(name="Incomplete Generation", y=models, x=inc_vals, orientation="h", marker_color=c["incomplete"], text=[str(v) if v else "" for v in inc_vals], textposition="inside", insidetextfont=dict(size=14, color="#0d0c0a" if theme_name == "dark" else "#f2ede4"))
     if sum(fail_vals) > 0:
-        fig.add_bar(name="Request Failed", y=models, x=fail_vals, orientation="h", marker_color=c["failed"], text=[str(v) if v else "" for v in fail_vals], textposition="inside", insidetextfont=dict(size=14, color="#FFFFFF"))
+        fig.add_bar(name="Request Failed", y=models, x=fail_vals, orientation="h", marker_color=c["failed"], text=[str(v) if v else "" for v in fail_vals], textposition="inside", insidetextfont=dict(size=14, color="#f2ede4"))
     fig.update_layout(barmode="stack")
     _apply_layout(fig, "Reliability Comparison", theme_name, height=max(280, 145 + len(models) * 56), xaxis_title="Requests", right_margin=40)
     if sum(inc_vals) == 0 and sum(fail_vals) == 0:
@@ -418,12 +428,12 @@ def question_heatmap_chart(df: pd.DataFrame, theme_name: str = "light") -> tuple
         z.append(z_row)
         texts.append(t_row)
     c = _status_colors(theme_name)
-    colorscale = [[0.0, c["incorrect"]], [0.18, c["failed"]], [0.32, c["incomplete"]], [0.46, c["unverified"]], [0.68, c["partial"]], [0.84, c["ref_match"]], [1.0, c["correct"]]]
+    colorscale = [[0.0, "#a65a4e"], [0.18, "#221f19"], [0.32, "#6b655a"], [0.46, "#6b655a"], [0.68, "#a6835a"], [0.84, "#6b655a"], [1.0, "#6e8b6a"]]
     fig = go.Figure(
         data=go.Heatmap(
             z=z, x=models, y=qids, zmin=-1, zmax=4,
             text=texts, texttemplate="%{text}",
-            textfont=dict(family=_FONT, size=14, color="#FFFFFF"),
+            textfont=dict(family=_FONT, size=13, color="#f2ede4"),
             colorscale=colorscale, showscale=False, xgap=3, ygap=3,
         )
     )

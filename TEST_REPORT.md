@@ -1,5 +1,13 @@
 # AI Evaluation Pipeline — Test Report
 
+**Latest Update (2026-12-27 — Branch `feat/noire-responsive-ui`):**
+- **Authorized NOIRÉ Responsive Adaptation:** `112 passed in 64.42s` (`0` failed, `0` warnings); `pip check` clean (`No broken requirements found.`); `DIFF_SECRET_HITS: []`; SQLite `integrity_check = ok`, `foreign_key_check = []`, `Run #24` (`12` rows) & `Run #25` (`6` rows) preserved.
+- **Sequential 15-Viewport Browser Audit (Dev-Only Playwright `.venv-browser/`):** `63/63` checks passed (`320×568` through `2560×1440`) with `0px` horizontal overflow, `0` header overlaps, `0` exceptions, `0` clipped Plotly charts, `29/29` continuous resize steps clean, `4/4` font-size presets clean at `1440px` and `320px`, real Fontshare `Boska` + `Satoshi` webfonts loaded. See [RESPONSIVE_TEST_REPORT.md](RESPONSIVE_TEST_REPORT.md). *(Headless Chromium emulation only; no physical mobile device tested.)*
+
+---
+
+## Historical Phase Reports
+
 **Date:** 2026-12-27  
 **Environment:** Windows (Python `3.11.9`, `.venv` isolated), `pytest 8.4.2`, `streamlit 1.69.0`, `google-genai 1.75.0`, `requests 2.34.2`, `pandas 2.3.3`, `rapidfuzz 3.14.7`, `scikit-learn 1.9.1`, `plotly 5.24.1` (`groq` **completely removed & uninstalled**)
 

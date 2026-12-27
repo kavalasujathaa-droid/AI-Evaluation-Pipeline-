@@ -108,6 +108,7 @@ def main() -> None:
         st.markdown('<hr class="ws-sidebar-hr">', unsafe_allow_html=True)
         st.caption("Cloud: Gemini free tier")
         st.caption("Local: Ollama (dynamic)")
+        st.caption("Design: NOIRÉ adaptation")
 
     active = st.session_state["active_section"]
     if active == "Evaluate":

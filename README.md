@@ -22,13 +22,14 @@ Designed for **Windows 11**, **Python 3.11**, and **8 GB RAM** laptops. Never en
   - **Multi-Model Agreement Analysis** (explicitly never treated as proof of truth)
 - **CSV, JSON & DOCX Datasets:** Upload Q&A tables, numbered questions, Q&A paragraphs, or reference documents safely (`python-docx`, size/ZIP/macro/encryption guards), edit extracted questions, and jump straight to `Evaluate`.
 - **SQLite History (`v2`, 8 Tables):** Stores models, datasets, questions, reference documents, runs with heartbeats, responses, verification evidence, manual review revisions, and redacted error logs. Automatically recovers abandoned `running` runs to `interrupted` with resume support. **API keys are never stored in SQLite.**
-- **6-Section Burgundy & Ivory Workspace (`Segoe UI`, Light + Dark):**
+- **6-Section NOIRÉ Responsive Workspace (`Boska` + `Satoshi`, Light + Dark):**
   1. **Evaluate** (Quick, Dataset, and Document evaluation)
-  2. **Results** (evidence-first cards + interrupted-run recovery + zero-API re-score)
+  2. **Results** (evidence-first cards + mobile stacked comparison cards + interrupted-run recovery)
   3. **Compare** (verified accuracy, reference agreement, latency, reliability)
   4. **Datasets** (CSV/JSON/DOCX upload + 36Q starter benchmark)
   5. **Models** (live Gemini status + dynamically discovered Ollama models)
-  6. **Settings** (masked keys, Ollama URL, DB backup, archived mock records, Colab import)
+  6. **Settings** (Appearance → Typography `14–23px`, masked keys, Ollama URL, DB backup, archived mock records, Colab import)
+- **Design Attribution & Licensing:** Visual language adapted from the official free [NOIRÉ — Hotel](https://www.framer.com/marketplace/templates/noir-hotel/) template by Shohag Sorkar (`@shohag-sorkar`, Framer Limited license; no hotel imagery or restricted template assets redistributed). `Boska` and `Satoshi` load via Fontshare under the ITF Free Font License (FFL) with local system fallbacks. See [NOIRE_DESIGN_TOKENS.md](docs/NOIRE_DESIGN_TOKENS.md).
 - **Standalone Google Colab Notebook:** `notebooks/AI_Evaluation_Pipeline.ipynb` runs independently using Colab Secrets and exports CSV/JSON files directly importable into the main app.
 
 ## Architecture

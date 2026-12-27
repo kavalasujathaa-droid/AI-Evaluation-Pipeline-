@@ -4,7 +4,7 @@ Sections:
     Evaluate | Results | Compare | Datasets | Models | Settings
 
 Every page opens with one plain-English purpose statement, hides internal
-database column names, keeps the Burgundy & Ivory theme crisp, renders model
+database column names, keeps the authorized NOIRÉ theme crisp, renders model
 responses safely with Markdown + Copy Answer + truncation flags, and separates
 correctness, completion, reliability, and heuristic/judge scores.
 """
@@ -59,6 +59,7 @@ from evaluation.version import EVALUATOR_VERSION
 from providers.factory import create_provider
 from providers.ollama_provider import OllamaDiscoveryResult, discover_ollama_models
 from ui.charts import (
+    CHART_CONFIG,
     category_performance_chart,
     completion_rate_chart,
     compute_coverage_rows,
@@ -508,9 +509,8 @@ def _render_model_multiselect(
                 with cols[idx % len(cols)]:
                     st.markdown(
                         f'<div class="{card_cls}">'
-                        f'<div style="font-weight:700;font-size:16px;">{html.escape(o["display_name"])}</div>'
-                        f'<div style="font-size:14px;color:var(--muted);margin:0.1rem 0 0.35rem 0;">'
-                        f'{html.escape(o["model_id"])} | {kind_lbl}</div>'
+                        f'<div class="ws-model-name">{html.escape(o["display_name"])}</div>'
+                        f'<div class="ws-model-id">{html.escape(o["model_id"])} | {kind_lbl}</div>'
                         f'{status_pill_html(o["status"])} {status_pill_html(elig_lbl)}'
                         f'</div>',
                         unsafe_allow_html=True,
@@ -1223,15 +1223,24 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
     status_lbl = _pretty_run_status(str(run_meta.get("status") or "completed"))
 
     # ==================================================================
-    # SECTION A: Evaluation Summary
+    # SECTION A: Evaluation Summary (Responsive NOIRÉ Hairline Grid)
     # ==================================================================
     st.markdown("## Evaluation Summary")
-    s1, s2, s3, s4, s5 = st.columns(5)
-    s1.metric("Models tested", len(models_list))
-    s2.metric("Questions", q_count)
-    s3.metric("Answers we could verify", f"{v_den}/{len(df)}")
-    s4.metric("Coverage", f"{cov_pct:.0f}%")
-    s5.metric("Requests completed", f"{int((df['success'] == 1).sum())}/{len(df)}")
+    summary_items = [
+        ("Models tested", str(len(models_list))),
+        ("Questions", str(q_count)),
+        ("Answers we could verify", f"{v_den}/{len(df)}"),
+        ("Coverage", f"{cov_pct:.0f}%"),
+        ("Requests completed", f"{int((df['success'] == 1).sum())}/{len(df)}"),
+    ]
+    cells_html = "".join(
+        f'<div class="noire-summary-cell">'
+        f'<div class="noire-summary-label">{html.escape(lbl)}</div>'
+        f'<div class="noire-summary-value">{html.escape(val)}</div>'
+        f'</div>'
+        for lbl, val in summary_items
+    )
+    st.markdown(f'<div class="noire-summary-grid">{cells_html}</div>', unsafe_allow_html=True)
     st.caption(
         f"**Evaluation:** {run_meta.get('run_name') or run_meta.get('dataset_name') or 'Saved evaluation'}  |  "
         f"**Source:** {run_meta.get('dataset_name') or 'Custom question'}  |  "
@@ -1240,7 +1249,7 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
     )
 
     # ==================================================================
-    # SECTION B: Best Model Recommendation (Deep Burgundy Hero Panel)
+    # SECTION B: Best Model Recommendation (NOIRÉ Obsidian Hero Panel)
     # ==================================================================
     st.markdown("## Best Model Recommendation")
     p_col, _ = st.columns([1.8, 2.2])
@@ -1313,15 +1322,14 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
         ("Best reliability", rec.most_reliable_label),
         ("Best local model", rec.best_local_label),
     ]
-    uc_cols = st.columns(4)
-    for col, (lbl, val) in zip(uc_cols, use_cases):
-        col.markdown(
-            f'<div class="ws-usecase-card">'
-            f'<div class="ws-usecase-label">{html.escape(lbl)}</div>'
-            f'<div class="ws-usecase-value">{html.escape(val)}</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
+    uc_html = "".join(
+        f'<div class="ws-usecase-card">'
+        f'<div class="ws-usecase-label">{html.escape(lbl)}</div>'
+        f'<div class="ws-usecase-value">{html.escape(val)}</div>'
+        f'</div>'
+        for lbl, val in use_cases
+    )
+    st.markdown(f'<div class="noire-usecase-grid">{uc_html}</div>', unsafe_allow_html=True)
     st.caption("Local execution runs on your laptop and is distinct from general privacy guarantees.")
     if rec.best_by_category:
         st.dataframe(
@@ -1358,7 +1366,23 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
                 "Requests completed": f"{cr['completed']}/{cr['attempted']} ({cr['completion_pct']:.0f}%)",
             }
         )
+    st.markdown('<div class="noire-dt-marker" aria-hidden="true"></div>', unsafe_allow_html=True)
     st.dataframe(pd.DataFrame(tbl), width="stretch", hide_index=True)
+    mobile_cards = "".join(
+        f'<div class="noire-mobile-row-card">'
+        f'<div class="noire-mobile-row-head">{html.escape(str(r["Model"]))}</div>'
+        f'<div class="noire-mobile-kv">'
+        f'<span><strong>Verified accuracy</strong>{html.escape(str(r["Verified accuracy"]))}</span>'
+        f'<span><strong>Response time</strong>{html.escape(str(r["Response time"]))}</span>'
+        f'<span><strong>Completed</strong>{html.escape(str(r["Requests completed"]))}</span>'
+        f'<span><strong>Verified ok / bad</strong>{r["Verified correct"]} / {r["Verified incorrect"]}</span>'
+        f'<span><strong>Ref. match / partial</strong>{r["Reference match"]} / {r["Partial match"]}</span>'
+        f'<span><strong>Unverified / failed</strong>{r["Unverified"]} / {r["Failed requests"]}</span>'
+        f'<span><strong>Mismatch / incomplete</strong>{r["Ref. mismatch"]} / {r["Incomplete"]}</span>'
+        f'</div></div>'
+        for r in tbl
+    )
+    st.markdown(f'<div class="noire-mobile-cards">{mobile_cards}</div>', unsafe_allow_html=True)
 
     # ==================================================================
     # SECTION E: Graphical Performance Analysis (Relevant Charts Only)
@@ -1366,17 +1390,17 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
     st.markdown("## Graphical Performance Analysis")
     acc_fig, acc_note = verified_accuracy_chart(df, theme_name)
     if acc_fig is not None:
-        st.plotly_chart(acc_fig, width="stretch")
+        st.plotly_chart(acc_fig, width="stretch", config=CHART_CONFIG)
         st.caption(acc_note)
 
     spd_fig, spd_note = response_speed_chart(df, theme_name)
     if spd_fig is not None:
-        st.plotly_chart(spd_fig, width="stretch")
+        st.plotly_chart(spd_fig, width="stretch", config=CHART_CONFIG)
         st.caption(spd_note)
 
     dist_fig, dist_note = model_correctness_chart(df, theme_name)
     if dist_fig is not None:
-        st.plotly_chart(dist_fig, width="stretch")
+        st.plotly_chart(dist_fig, width="stretch", config=CHART_CONFIG)
         st.caption(dist_note)
 
     st.markdown("### Answers we could verify (per model)")
@@ -1387,24 +1411,24 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
 
     comp_fig, comp_note = completion_rate_chart(df, theme_name)
     if comp_fig is not None:
-        st.plotly_chart(comp_fig, width="stretch")
+        st.plotly_chart(comp_fig, width="stretch", config=CHART_CONFIG)
         st.caption(comp_note)
 
     cat_fig, cat_note = category_performance_chart(df, theme_name)
     if cat_fig is not None:
-        st.plotly_chart(cat_fig, width="stretch")
+        st.plotly_chart(cat_fig, width="stretch", config=CHART_CONFIG)
         st.caption(cat_note)
 
     hm_fig, hm_note = question_heatmap_chart(df, theme_name)
     if hm_fig is not None:
-        st.plotly_chart(hm_fig, width="stretch")
+        st.plotly_chart(hm_fig, width="stretch", config=CHART_CONFIG)
         st.caption(hm_note)
 
     all_real_runs = repo.list_runs(include_mock=False)
     hist_fig, hist_note = historical_performance_chart(pd.DataFrame(all_real_runs), theme_name)
     if hist_fig is not None:
         with st.expander("Historical performance across saved evaluations"):
-            st.plotly_chart(hist_fig, width="stretch")
+            st.plotly_chart(hist_fig, width="stretch", config=CHART_CONFIG)
             st.caption(hist_note)
 
     # ==================================================================
@@ -1545,40 +1569,63 @@ def render_compare(repo: EvalRepository, theme_name: str) -> None:
             )
         df = df[df["question_id"].isin(shared)].copy()
 
-    # Lean side-by-side summary table on shared questions
+    # Lean side-by-side summary table on shared questions (unified exact status counts)
+    cov_cmp = {str(r["model_id"]): r for r in compute_coverage_rows(df)}
     tbl = []
     for mid, g in df.groupby("model_id"):
-        st_s = g["ver_status"]
-        v_ok = int((st_s == "Verified Correct").sum())
-        v_bad = int((st_s == "Verified Incorrect").sum())
+        cr = cov_cmp[str(mid)]
+        v_ok = int(cr["correct"])
+        v_bad = int(cr["incorrect"])
         lat = g[(g["success"] == 1) & g["latency_ms"].notna()]["latency_ms"]
-        comp = int((g["success"] == 1).sum())
         tbl.append(
             {
                 "Model": mid,
                 "Shared questions": int(g["question_id"].nunique()),
-                "Correct answers": v_ok,
-                "Incorrect answers": v_bad,
+                "Verified correct": v_ok,
+                "Verified incorrect": v_bad,
+                "Reference match": int(cr["ref_match"]),
+                "Partial match": int(cr["partial"]),
+                "Ref. mismatch": int(cr["mismatch"]),
+                "Unverified": int(cr["unverified"]),
+                "Incomplete": int(cr["incomplete"]),
+                "Failed requests": int(cr["failed"]),
                 "Verified accuracy": f"{100 * v_ok / (v_ok + v_bad):.0f}% ({v_ok}/{v_ok + v_bad})" if (v_ok + v_bad) > 0 else "Unavailable",
                 "Response time": _fmt_sec(lat.mean() if not lat.empty else None),
-                "Requests completed": f"{comp}/{len(g)} ({100 * comp / max(1, len(g)):.0f}%)",
+                "Requests completed": f"{cr['completed']}/{cr['attempted']} ({cr['completion_pct']:.0f}%)",
             }
         )
+    st.markdown('<div class="noire-dt-marker" aria-hidden="true"></div>', unsafe_allow_html=True)
     st.dataframe(pd.DataFrame(tbl), width="stretch", hide_index=True)
+    mobile_cards = "".join(
+        f'<div class="noire-mobile-row-card">'
+        f'<div class="noire-mobile-row-head">{html.escape(str(r["Model"]))}</div>'
+        f'<div class="noire-mobile-kv">'
+        f'<span><strong>Shared questions</strong>{r["Shared questions"]}</span>'
+        f'<span><strong>Verified accuracy</strong>{html.escape(str(r["Verified accuracy"]))}</span>'
+        f'<span><strong>Response time</strong>{html.escape(str(r["Response time"]))}</span>'
+        f'<span><strong>Completed</strong>{html.escape(str(r["Requests completed"]))}</span>'
+        f'<span><strong>Verified ok / bad</strong>{r["Verified correct"]} / {r["Verified incorrect"]}</span>'
+        f'<span><strong>Ref. match / partial</strong>{r["Reference match"]} / {r["Partial match"]}</span>'
+        f'<span><strong>Unverified / failed</strong>{r["Unverified"]} / {r["Failed requests"]}</span>'
+        f'<span><strong>Mismatch / incomplete</strong>{r["Ref. mismatch"]} / {r["Incomplete"]}</span>'
+        f'</div></div>'
+        for r in tbl
+    )
+    st.markdown(f'<div class="noire-mobile-cards">{mobile_cards}</div>', unsafe_allow_html=True)
 
     c1, c2 = st.columns(2)
     acc_f, acc_n = verified_accuracy_chart(df, theme_name)
     if acc_f is not None:
-        c1.plotly_chart(acc_f, width="stretch")
+        c1.plotly_chart(acc_f, width="stretch", config=CHART_CONFIG)
         c1.caption(acc_n)
     spd_f, spd_n = response_speed_chart(df, theme_name)
     if spd_f is not None:
-        c2.plotly_chart(spd_f, width="stretch")
+        c2.plotly_chart(spd_f, width="stretch", config=CHART_CONFIG)
         c2.caption(spd_n)
 
     hm_f, hm_n = question_heatmap_chart(df, theme_name)
     if hm_f is not None:
-        st.plotly_chart(hm_f, width="stretch")
+        st.plotly_chart(hm_f, width="stretch", config=CHART_CONFIG)
         st.caption(hm_n)
 
     st.subheader("Side-by-side shared question")
