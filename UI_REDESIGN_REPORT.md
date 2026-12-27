@@ -1,4 +1,37 @@
-# UI Redesign Report — Authorized NOIRÉ Responsive Adaptation
+# UI Redesign Report — NOIRÉ Palette + Locally Bundled Inter Typography
+
+**Date:** 2026-12-27  
+**Branch:** `feat/noire-responsive-ui` (baseline `be52c66` preserved on `main`; NO merge, push, or deploy)  
+**Color Palette:** Authorized NOIRÉ tokens preserved verbatim ([NOIRE_DESIGN_TOKENS.md](file:///d:/pojects/ai-evaluation-pipeline/docs/NOIRE_DESIGN_TOKENS.md))  
+**Typography:** Locally bundled **Inter Variable** (`static/fonts/InterVariable.ttf`, `876,576` bytes, SIL OFL 1.1 in `static/fonts/INTER_OFL_LICENSE.txt`), served locally via `enableStaticServing = true` (`/app/static/fonts/InterVariable.ttf`, zero external CDN requests) with system sans-serif fallbacks. Monospace (`ui-monospace`) reserved strictly for code blocks and exact model identifiers.  
+**Responsive Test Evidence:** [RESPONSIVE_TEST_REPORT.md](file:///d:/pojects/ai-evaluation-pipeline/RESPONSIVE_TEST_REPORT.md)  
+**Live URL:** `http://127.0.0.1:8501` (`/_stcore/health` HTTP `200`)
+
+## 1. Inter Fluid Typography Scale (Verified at `Normal`, `scale = 1.0`)
+
+| Element | Weight | Case | Mobile (`390px`) | Desktop (`1440px+`) | Verified in Chromium |
+| :--- | :---: | :--- | :---: | :---: | :---: |
+| Application title | `700` | Sentence | `26px` | `32px` | `Inter` |
+| Main headings (`H1`) | `700` | Sentence | `30px` | `40px` | `30.00px` / `40.00px` |
+| Section headings (`H2`) | `600` | Sentence | `24px` | `28px` | `Inter` |
+| Subheadings (`H3`) | `600` | Sentence | `22px` | `24px` | `Inter` |
+| Model names | `600` | Sentence | `20px` | `22px` | `Inter` |
+| Body text | `400` | Sentence | `17px` | `19px` | `17.00px` / `19.00px` |
+| Navigation & buttons | `600` | Sentence | `17px` | `18px` | `Inter` |
+| Input fields | `400` | Sentence | `17px` | `18px` | `Inter` |
+| Tables | `400` | Sentence (`tabular-nums`) | `15px` | `17px` | `Inter` |
+| Graph titles | `600` | Sentence | `20px` | `23px` | `Inter` (`<b>`) |
+| Graph labels | `400` | Sentence | `14px` | `16px` | `Inter` |
+| Captions (min) | `400` | Sentence | `14px` | `15px` | `Inter` |
+| Key result scores | `700` | `tabular-nums` | `36px` | `44px` | `Inter` |
+
+Adjustable presets preserved (`Small 14px`, `Normal 17px`, `Large 20px`, `Extra Large 23px`, `− Decrease`, `+ Increase`, `Reset to default`) scaling every `clamp()` proportionally with zero API calls.
+
+## 2. Historical Color & Architecture Context
+
+---
+
+## Original NOIRÉ Adaptation Record
 
 **Date:** 2026-12-27  
 **Branch:** `feat/noire-responsive-ui` (baseline `be52c66` preserved on `main`; backup in `data/backups/pre_noire_20261227/`)  

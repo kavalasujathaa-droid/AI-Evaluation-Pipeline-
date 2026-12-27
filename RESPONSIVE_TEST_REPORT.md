@@ -1,5 +1,20 @@
 # NOIRÉ Responsive Frontend Test Report
 
+**Latest Pass (2026-12-27 — Locally Bundled Inter Variable Typography Pass):**
+- **Loaded font verified via `document.fonts`:** `Inter:100 900` (from local `static/fonts/InterVariable.ttf`, `HTTP 200`, `876,576` bytes, SIL OFL 1.1; thin serif `Boska` & `Satoshi` completely removed; `Material Symbols Rounded` preserved for Streamlit expander icons after fixing a `span` override).
+- **Computed sizes at `Normal` (`17px` mobile base / `19px` desktop base):** `390×844` → `h1=30.00px (700, tt: none)`, `body=17.00px (400)`; `1440×900` → `h1=40.00px (700, tt: none)`, `body=19.00px (400)`; `1920×1080` & `2560×1440` → `h1=40px`, `body=19px`.
+- **All 11 required viewports passed** (`320×568`, `360×800`, `390×844`, `430×932`, `768×1024`, `1024×768`, `1280×720`, `1366×768`, `1440×900`, `1920×1080`, `2560×1440`): `0px` horizontal overflow, `0` header overlaps, `0` runtime exceptions, `0` clipped buttons, `0` clipped Plotly charts.
+- **Continuous resize sweep (`320→1440px`, step `40px`):** `bad=[]`.
+- **Browser zoom checks:** `100%` (`1440×900`), `150%` (`960×600`), `200%` (`720×450`) → `0px` overflow at all three.
+- **All 4 font-size presets (`Small`, `Normal`, `Large`, `Extra Large`):** `0px` overflow at both `1440×900` and `320×568`.
+- **Regression, DB & Security:** `pytest -q -W default` → **`112 passed in 17.32s`**; `pip check` clean; `DB_INTEGRITY: ok`, `DB_FK: []`, `Run #24` (`12` rows) & `Run #25` (`6` rows) intact; `DIFF_SECRET_HITS: []`.
+- **Screenshots:** `reports/responsive/inter_final/` (git-ignored). *(Headless Chromium emulation only; no physical smartphone/tablet tested.)*
+- **Fixed during visual review:** Expander `_arrow_right` ligature overlap caused by `summary span` font override — fixed with `:not([data-testid="stIconMaterial"])` + explicit `font-family: "Material Symbols Rounded" !important;` (verified `ICON_FONT: "Material Symbols Rounded"` and visually clean `⌄` icon in `models_1440x900_dark_iconfix.png`).
+
+---
+
+## Previous 15-Viewport NOIRÉ Baseline Pass
+
 **Date:** 2026-12-27  
 **Branch:** `feat/noire-responsive-ui` (branched from verified baseline commit `be52c66` on `main`)  
 **Authorized Template:** [NOIRÉ — Hotel](https://www.framer.com/marketplace/templates/noir-hotel/) (`https://noirei.framer.website/`, by Shohag Sorkar / `@shohag-sorkar`, Framer Free / Limited license)  

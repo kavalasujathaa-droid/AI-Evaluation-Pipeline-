@@ -258,17 +258,26 @@ def _render_model_recommendation_section(df: pd.DataFrame, *, key_prefix: str) -
     box_cls = "ws-verified-box" if rec.has_reliable_winner else "ws-card"
     st.markdown(
         f'<div class="{box_cls}">'
-        f'<div style="font-size:14px;font-weight:600;color:var(--muted);">RECOMMENDED ({html.escape(rec.priority.upper())})</div>'
-        f'<div style="font-size:24px;font-weight:700;margin:0.15rem 0;">{html.escape(rec.winner_label)}</div>'
-        f'<div style="font-size:16px;">{html.escape(rec.summary_explanation)}</div></div>',
+        f'<div style="font-size:var(--fs-caption);font-weight:500;color:var(--muted);">Recommended ({html.escape(rec.priority)})</div>'
+        f'<div style="font-size:var(--fs-h2);font-weight:700;margin:0.2rem 0;overflow-wrap:anywhere;">{html.escape(rec.winner_label)}</div>'
+        f'<div style="font-size:var(--fs-body);">{html.escape(rec.summary_explanation)}</div></div>',
         unsafe_allow_html=True,
     )
 
-    h1, h2, h3, h4 = st.columns(4)
-    h1.metric("Highest accuracy", rec.highest_accuracy_label.split(" (")[0][:22])
-    h2.metric("Fastest", rec.fastest_label.split(" (")[0][:22])
-    h3.metric("Most reliable", rec.most_reliable_label.split(" (")[0][:22])
-    h4.metric("Best local", rec.best_local_label.split(" (")[0][:22])
+    cmp_uc = [
+        ("Highest accuracy", rec.highest_accuracy_label),
+        ("Fastest response", rec.fastest_label),
+        ("Most reliable", rec.most_reliable_label),
+        ("Best local model", rec.best_local_label),
+    ]
+    cmp_uc_html = "".join(
+        f'<div class="ws-usecase-card">'
+        f'<div class="ws-usecase-label">{html.escape(lbl)}</div>'
+        f'<div class="ws-usecase-value">{html.escape(val)}</div>'
+        f'</div>'
+        for lbl, val in cmp_uc
+    )
+    st.markdown(f'<div class="noire-usecase-grid">{cmp_uc_html}</div>', unsafe_allow_html=True)
 
     if rec.best_by_category:
         with st.expander("Best model by category (verified only)"):
@@ -565,7 +574,7 @@ def _render_model_answer_body(text: str, *, key_suffix: str, truncated: bool = F
     fence_unclosed = clean.count("```") % 2 == 1
     if truncated or fence_unclosed:
         st.markdown(
-            '<div class="ws-warn-box" style="font-size:14px;">This response appears truncated or incomplete. Do not treat it as a finished answer.</div>',
+            '<div class="ws-warn-box" style="font-size:var(--fs-caption);">This response appears truncated or incomplete. Do not treat it as a finished answer.</div>',
             unsafe_allow_html=True,
         )
 
@@ -608,29 +617,29 @@ def _render_question_analysis(
 
     st.markdown(
         f'<div class="ws-card"><strong>Question</strong>'
-        f'<div style="margin-top:0.3rem;font-size:18px;font-weight:600;">{html.escape(question_text)}</div></div>',
+        f'<div style="margin-top:0.35rem;font-size:var(--fs-model);font-weight:600;">{html.escape(question_text)}</div></div>',
         unsafe_allow_html=True,
     )
 
     if verified_answer:
         st.markdown(
             f'<div class="ws-verified-box">'
-            f'<div style="font-size:14px;font-weight:600;color:var(--muted);">VERIFIED ANSWER</div>'
+            f'<div style="font-size:var(--fs-caption);font-weight:500;color:var(--muted);">Verified answer</div>'
             f'<div class="ws-answer-big">{html.escape(verified_answer)}</div>'
-            f'<div style="font-size:15px;">{html.escape(verified_how)}</div></div>',
+            f'<div style="font-size:var(--fs-body);">{html.escape(verified_how)}</div></div>',
             unsafe_allow_html=True,
         )
     elif expected_text:
         st.markdown(
             f'<div class="ws-card"><strong>Provided reference answer</strong> '
-            f'<span style="color:var(--muted);font-size:14px;">(not independently verified)</span>'
-            f'<div style="margin-top:0.25rem;font-size:18px;font-weight:600;">{html.escape(expected_text)}</div></div>',
+            f'<span style="color:var(--muted);font-size:var(--fs-caption);">(not independently verified)</span>'
+            f'<div style="margin-top:0.3rem;font-size:var(--fs-model);font-weight:600;">{html.escape(expected_text)}</div></div>',
             unsafe_allow_html=True,
         )
     else:
         st.markdown(
             '<div class="ws-card"><strong>Verified answer:</strong> Not established '
-            '<div style="color:var(--muted);font-size:15px;margin-top:0.2rem;">'
+            '<div style="color:var(--muted);font-size:var(--fs-body);margin-top:0.25rem;">'
             'Independent evidence is unavailable. The correctness of this answer has not been established.</div></div>',
             unsafe_allow_html=True,
         )
@@ -653,9 +662,9 @@ def _render_question_analysis(
                 st.markdown(
                     f'<div class="ws-card">'
                     f'<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">'
-                    f'<strong style="font-size:17px;">{html.escape(str(r.get("model_id")))}</strong>'
+                    f'<strong style="font-size:var(--fs-model);font-weight:600;overflow-wrap:anywhere;">{html.escape(str(r.get("model_id")))}</strong>'
                     f'{status_pill_html(status_lbl)}</div>'
-                    f'<div style="font-size:14px;color:var(--muted);margin-top:0.15rem;">{html.escape(provider_lbl)}</div>'
+                    f'<div style="font-size:var(--fs-caption);color:var(--muted);margin-top:0.2rem;">{html.escape(provider_lbl)}</div>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
@@ -690,7 +699,7 @@ def _render_question_analysis(
                         scores_line = ", ".join(f"{k.replace('_', ' ')}: {v}/5" for k, v in (j_entry.get("scores") or {}).items())
                         self_note = " (Self-judged)" if j_entry.get("self_judged") else ""
                         st.markdown(
-                            f'<div class="ws-warn-box" style="font-size:14px;">'
+                            f'<div class="ws-warn-box" style="font-size:var(--fs-caption);">'
                             f'<strong>AI-Assessed{self_note}</strong> ({html.escape(str(judge_info.get("judge_model_id")))})<br>'
                             f'{html.escape(scores_line)}<br>{html.escape(str(j_entry.get("summary") or ""))}</div>',
                             unsafe_allow_html=True,
@@ -761,7 +770,7 @@ def _render_question_analysis(
         st.markdown(
             f'<div class="ws-card"><strong>Agreement:</strong> {html.escape(agr.agreement_label)}<br>'
             f'{html.escape(agr.summary_text)}'
-            f'<div style="font-size:14px;color:var(--muted);margin-top:0.2rem;">{html.escape(agr.disclaimer)}</div></div>',
+            f'<div style="font-size:var(--fs-caption);color:var(--muted);margin-top:0.2rem;">{html.escape(agr.disclaimer)}</div></div>',
             unsafe_allow_html=True,
         )
 
@@ -1305,7 +1314,7 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
 
     st.markdown(
         f'<div class="ws-rec-hero">'
-        f'<div class="ws-rec-eyebrow">BEST MODEL FOR THIS BENCHMARK ({html.escape(prio_labels[priority].upper())})</div>'
+        f'<div class="ws-rec-eyebrow">Best model for this benchmark ({html.escape(prio_labels[priority])})</div>'
         f'<div class="ws-rec-title">{html.escape(hero_title)}</div>'
         f'<div class="ws-rec-body">{html.escape(hero_body)}</div>'
         f'{meta_html}</div>',
@@ -1839,7 +1848,7 @@ def render_models(repo: EvalRepository, settings: AppSettings) -> None:
 
             if not has_free:
                 st.markdown(
-                    '<div class="ws-warn-box" style="font-size:14px;">Locked under zero-budget policy: '
+                    '<div class="ws-warn-box" style="font-size:var(--fs-caption);">Locked under zero-budget policy: '
                     'no permanent free API tier is verified for this provider, so its models are unavailable for evaluation execution.</div>',
                     unsafe_allow_html=True,
                 )
@@ -1898,10 +1907,11 @@ def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
     fs_prev = compute_font_scale(cur_px)
     st.markdown(
         f'<div class="ws-card">'
-        f'<div style="font-size:{fs_prev["caption"]}px;color:var(--muted);margin-bottom:0.2rem;">LIVE TYPOGRAPHY PREVIEW ({cur_px}px)</div>'
-        f'<div style="font-family:var(--font-heading);font-size:{fs_prev["h2"]}px;font-weight:700;margin-bottom:0.25rem;">Sample Section Heading</div>'
-        f'<div style="font-size:{fs_prev["body"]}px;margin-bottom:0.4rem;">Body text example: Compare Gemini and local Ollama models with verified evidence.</div>'
-        f'<div style="font-size:{fs_prev["caption"]}px;color:var(--muted);">Caption &amp; chart label size: {fs_prev["chart_label"]}px | Heading size: {fs_prev["h1"]}px | Button size: {fs_prev["btn"]}px</div>'
+        f'<div style="font-size:var(--fs-caption);color:var(--muted);margin-bottom:0.3rem;">Live typography preview ({font_preset_name(cur_px)}, {cur_px}px base)</div>'
+        f'<div style="font-family:var(--font-ui);font-size:var(--fs-h2);font-weight:600;margin-bottom:0.3rem;">Sample section heading</div>'
+        f'<div style="font-size:var(--fs-body);margin-bottom:0.45rem;">Body text example: Compare Gemini and local Ollama models with verified evidence.</div>'
+        f'<div style="font-size:var(--fs-metric);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin-bottom:0.4rem;">94.2%</div>'
+        f'<div style="font-size:var(--fs-caption);color:var(--muted);font-variant-numeric:tabular-nums;">Graph label: {fs_prev["chart_label"]}px | Heading: {fs_prev["h1"]}px | Button: {fs_prev["btn"]}px | Score: {fs_prev["metric"]}px</div>'
         f'</div>',
         unsafe_allow_html=True,
     )

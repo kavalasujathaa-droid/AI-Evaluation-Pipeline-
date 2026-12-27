@@ -1,15 +1,13 @@
-"""Authorized NOIRÉ responsive design system (Light & Dark).
+"""Authorized NOIRÉ color palette + modern Inter responsive typography system.
 
-Tokens extracted verbatim from the official NOIRÉ template preview
-(https://noirei.framer.website/ by Shohag Sorkar, Framer Marketplace:
-https://www.framer.com/marketplace/templates/noir-hotel/).
+Color palette, sharp 0px geometry, hairlines, dark/light surfaces, and official
+breakpoints are preserved verbatim from NOIRÉ (https://noirei.framer.website/
+by Shohag Sorkar, Framer Marketplace: https://www.framer.com/marketplace/templates/noir-hotel/).
 
-Documented in docs/NOIRE_DESIGN_TOKENS.md:
-- Display serif: Boska (300, 400, 500) via Fontshare (ITF Free Font License)
-- Body & UI sans: Satoshi (400, 500, 700) via Fontshare (ITF Free Font License)
-- Sharp editorial 0px corners, zero drop shadows, 1px hairline borders
-- Official Framer breakpoints: >=1200px, 810px-1199.98px, <=1023.98px, <=809.98px
-- Motion curve: cubic-bezier(0.22, 1, 0.36, 1) with prefers-reduced-motion support
+Typography uses the locally bundled Inter Variable font (SIL OFL 1.1,
+static/fonts/InterVariable.ttf, served via Streamlit static serving at
+/app/static/fonts/InterVariable.ttf) with graceful system sans-serif fallbacks.
+Monospace is reserved strictly for programming code blocks and exact model IDs.
 """
 
 from __future__ import annotations
@@ -25,17 +23,14 @@ from config import DATA_DIR
 
 FONT_PRESETS: list[tuple[str, int]] = [
     ("Small", 14),
-    ("Default", 17),
+    ("Normal", 17),
     ("Large", 20),
     ("Extra Large", 23),
 ]
 DEFAULT_FONT_SIZE_PX = 17
 _PREFS_PATH: Path = DATA_DIR / "ui_preferences.json"
 
-FONTSHARE_CSS_URL = (
-    "https://api.fontshare.com/v2/css"
-    "?f[]=boska@300,400,500,301,401&f[]=satoshi@400,500,700&display=swap"
-)
+INTER_LOCAL_FONT_URL = "/app/static/fonts/InterVariable.ttf"
 
 
 def clamp_font_size(px: Any) -> int:
@@ -53,28 +48,72 @@ def font_preset_name(px: int) -> str:
     return f"Custom ({px}px)"
 
 
-def compute_font_scale(base_px: int = DEFAULT_FONT_SIZE_PX) -> dict[str, int]:
-    """Return proportionally scaled pixel sizes preserving NOIRÉ hierarchy."""
+def _scale_clamp(mob_px: float, desk_px: float, scale: float, *, floor_px: float = 13.0) -> str:
+    """Build a fluid CSS clamp() linearly interpolating between 390px and 1440px."""
+    lo = max(floor_px, round(mob_px * scale, 1))
+    hi = max(lo + 0.5, round(desk_px * scale, 1))
+    # Slope across 1050px span (390px -> 1440px)
+    vw_coef = round((hi - lo) / 10.5, 3)
+    intercept = round(lo - (vw_coef * 3.9), 2)
+    return f"clamp({lo}px, {vw_coef}vw + {intercept}px, {hi}px)"
+
+
+def compute_font_scale(base_px: int = DEFAULT_FONT_SIZE_PX) -> dict[str, Any]:
+    """Return proportional Inter font sizes (mobile 390px -> desktop 1440px).
+
+    At Normal (base_px=17, scale=1.0), matches exact requested scale:
+    - App title: 26px mobile -> 32px desktop (700)
+    - Main H1: 30px -> 40px (700)
+    - Section H2: 24px -> 28px (600)
+    - Subheading H3: 22px -> 24px (600)
+    - Model name: 20px -> 22px (600)
+    - Body: 17px -> 19px (400)
+    - Nav / Input / Button: 17px -> 18px (600 / 400 / 600)
+    - Tables: 15px -> 17px (400)
+    - Graph titles: 20px mobile / 23px desktop (600)
+    - Graph labels: 14px mobile / 16px desktop (400)
+    - Captions: 14px -> 15px (400)
+    - Result scores: 36px -> 44px (700, tabular-nums)
+    """
     b = clamp_font_size(base_px)
+    scale = b / float(DEFAULT_FONT_SIZE_PX)
     return {
+        "scale": round(scale, 4),
         "base": b,
-        "brand": max(18, round(b * 1.32)),
-        "h1": max(28, round(b * 2.24)),
-        "h2": max(21, round(b * 1.56)),
-        "h3": max(17, round(b * 1.18)),
         "body": b,
-        "nav": max(12, min(16, b - 2)),
-        "btn": max(12, min(15, b - 2)),
-        "eyebrow": max(11, min(13, b - 4)),
-        "input": b,
-        "table": max(13, b - 2),
-        "caption": max(12, b - 3),
-        "metric": max(24, round(b * 1.88)),
-        "answer_big": max(28, round(b * 2.24)),
-        "rec_title": max(24, round(b * 2.0)),
-        "chart_title": max(16, round(b * 1.18)),
-        "chart_label": max(12, b - 3),
-        "control_h": max(46, round(b * 2.7)),
+        "body_desk": max(15, round(19 * scale)),
+        "brand": max(21, round(32 * scale)),
+        "h1": max(28, round(40 * scale)),
+        "h2": max(22, round(28 * scale)),
+        "h3": max(19, round(24 * scale)),
+        "model": max(18, round(22 * scale)),
+        "nav": max(15, round(18 * scale)),
+        "btn": max(15, round(18 * scale)),
+        "input": max(15, round(18 * scale)),
+        "table": max(14, round(17 * scale)),
+        "caption": max(14, round(15 * scale)),
+        "metric": max(30, round(44 * scale)),
+        "answer_big": max(30, round(44 * scale)),
+        "rec_title": max(26, round(36 * scale)),
+        "chart_title": max(19, round(23 * scale)),
+        "chart_title_mobile": max(17, round(20 * scale)),
+        "chart_label": max(14, round(16 * scale)),
+        "chart_label_mobile": max(13, round(14 * scale)),
+        "control_h": max(46, round(48 * max(0.95, scale))),
+        # Fluid CSS clamp() strings
+        "css_brand": _scale_clamp(26, 32, scale, floor_px=21),
+        "css_h1": _scale_clamp(30, 40, scale, floor_px=24),
+        "css_h2": _scale_clamp(24, 28, scale, floor_px=20),
+        "css_h3": _scale_clamp(22, 24, scale, floor_px=18),
+        "css_model": _scale_clamp(20, 22, scale, floor_px=17),
+        "css_body": _scale_clamp(17, 19, scale, floor_px=14),
+        "css_nav": _scale_clamp(17, 18, scale, floor_px=14),
+        "css_input": _scale_clamp(17, 18, scale, floor_px=14),
+        "css_btn": _scale_clamp(17, 18, scale, floor_px=14),
+        "css_table": _scale_clamp(15, 17, scale, floor_px=13),
+        "css_caption": _scale_clamp(14, 15, scale, floor_px=13),
+        "css_score": _scale_clamp(36, 44, scale, floor_px=28),
+        "css_rec": _scale_clamp(28, 36, scale, floor_px=22),
     }
 
 
@@ -113,7 +152,7 @@ def save_ui_preferences(*, theme: str, font_size_px: int, prefs_path: Path | Non
         pass
 
 
-# Exact NOIRÉ tokens from https://noirei.framer.website/
+# Exact authorized NOIRÉ color tokens from https://noirei.framer.website/
 LIGHT_PALETTE = {
     "name": "light",
     "bg": "#f7f3ec",
@@ -220,13 +259,19 @@ def get_palette(theme_name: str = "light") -> dict[str, str]:
 
 
 def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZE_PX) -> None:
-    """Inject authorized NOIRÉ responsive CSS with Fontshare Boska + Satoshi."""
+    """Inject authorized NOIRÉ palette with locally bundled Inter Variable typography."""
     p = get_palette(theme_name)
     f = compute_font_scale(font_size_px)
     st.markdown(
         f"""
         <style>
-            @import url('{FONTSHARE_CSS_URL}');
+            @font-face {{
+                font-family: "Inter";
+                src: url("{INTER_LOCAL_FONT_URL}") format("truetype");
+                font-weight: 100 900;
+                font-style: normal;
+                font-display: swap;
+            }}
 
             :root {{
                 --bg: {p['bg']};
@@ -270,25 +315,25 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 --focus: {p['focus']};
                 --noire-ease: cubic-bezier(0.22, 1, 0.36, 1);
                 --noire-t-micro: 0.22s;
-                --noire-t-reveal: 0.6s;
                 --noire-header: 60px;
-                --font-heading: "Boska", Georgia, "Times New Roman", serif;
-                --font-body: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+                --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+                --font-heading: var(--font-ui);
+                --font-body: var(--font-ui);
                 --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-                --fs-body: {f['body']}px;
-                --fs-nav: {f['nav']}px;
-                --fs-btn: {f['btn']}px;
-                --fs-eyebrow: {f['eyebrow']}px;
-                --fs-input: {f['input']}px;
-                --fs-table: {f['table']}px;
-                --fs-caption: {f['caption']}px;
-                --fs-h1: clamp(26px, 3.2vw + 12px, {f['h1']}px);
-                --fs-h2: clamp(20px, 1.8vw + 12px, {f['h2']}px);
-                --fs-h3: clamp(16px, 0.8vw + 13px, {f['h3']}px);
-                --fs-brand: clamp(18px, 1.2vw + 12px, {f['brand']}px);
-                --fs-metric: clamp(22px, 1.8vw + 14px, {f['metric']}px);
-                --fs-answer: clamp(24px, 2.2vw + 14px, {f['answer_big']}px);
-                --fs-rec: clamp(22px, 2.0vw + 14px, {f['rec_title']}px);
+                --fs-brand: {f['css_brand']};
+                --fs-h1: {f['css_h1']};
+                --fs-h2: {f['css_h2']};
+                --fs-h3: {f['css_h3']};
+                --fs-model: {f['css_model']};
+                --fs-body: {f['css_body']};
+                --fs-nav: {f['css_nav']};
+                --fs-input: {f['css_input']};
+                --fs-btn: {f['css_btn']};
+                --fs-table: {f['css_table']};
+                --fs-caption: {f['css_caption']};
+                --fs-metric: {f['css_score']};
+                --fs-answer: {f['css_score']};
+                --fs-rec: {f['css_rec']};
                 --ctrl-h: {f['control_h']}px;
             }}
 
@@ -301,41 +346,63 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 max-width: 100vw !important;
                 background-color: var(--bg) !important;
                 color: var(--text) !important;
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
             }}
 
             .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
                 background-color: var(--bg) !important;
                 color: var(--text) !important;
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-body) !important;
-                line-height: 1.55 !important;
+                line-height: 1.58 !important;
                 overflow-x: hidden !important;
                 max-width: 100% !important;
             }}
 
             .stApp p, .stApp li, .stApp label, .stMarkdown, .stMarkdown p {{
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-body) !important;
-                line-height: 1.55 !important;
+                font-weight: 400 !important;
+                line-height: 1.58 !important;
                 color: var(--text) !important;
                 overflow-wrap: anywhere !important;
                 word-break: break-word !important;
             }}
 
+            .stApp strong, .stMarkdown strong {{
+                font-weight: 600 !important;
+            }}
+
             .stApp small, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {{
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-caption) !important;
-                line-height: 1.45 !important;
+                font-weight: 400 !important;
+                line-height: 1.48 !important;
                 color: var(--muted) !important;
                 overflow-wrap: anywhere !important;
             }}
 
-            .stMarkdown pre, .stMarkdown code {{
+            /* Preserve monospace strictly for code blocks and inline code */
+            .stMarkdown pre, .stMarkdown pre code, .stMarkdown code, p code, li code, span code {{
                 font-family: var(--font-mono) !important;
+                border-radius: 0px !important;
+            }}
+            .stMarkdown pre {{
                 max-width: 100% !important;
                 overflow-x: auto !important;
-                border-radius: 0px !important;
+                background-color: var(--elevated) !important;
+                border: 1px solid var(--border-strong) !important;
+                padding: 0.9rem 1rem !important;
+                font-size: var(--fs-table) !important;
+            }}
+            p code, li code, span code, .stMarkdown code {{
+                background-color: var(--elevated) !important;
+                color: var(--text) !important;
+                border: 1px solid var(--border-strong) !important;
+                padding: 0.08rem 0.35rem !important;
+                font-size: 0.92em !important;
             }}
 
             /* Fluid workspace container with clearance below Streamlit top header */
@@ -343,12 +410,12 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             .block-container {{
                 width: 100% !important;
                 max-width: 1520px !important;
-                padding: calc(var(--noire-header) + 0.75rem) clamp(1rem, 3.2vw, 3.25rem) 3.5rem clamp(1rem, 3.2vw, 3.25rem) !important;
+                padding: calc(var(--noire-header) + 0.85rem) clamp(1rem, 3.2vw, 3.25rem) 3.5rem clamp(1rem, 3.2vw, 3.25rem) !important;
                 margin-left: auto !important;
                 margin-right: auto !important;
             }}
 
-            /* Header bar & high-contrast mobile drawer toggle */
+            /* Header bar & high-contrast 44px mobile drawer toggles */
             header[data-testid="stHeader"] {{
                 background: var(--bg) !important;
                 border-bottom: 1px solid var(--border) !important;
@@ -393,12 +460,12 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 fill: var(--sidebar-text) !important;
             }}
 
-            /* NOIRÉ editorial sidebar (sharp 0px geometry, hairline divider) */
+            /* NOIRÉ Sidebar (sharp 0px geometry, strong Inter SemiBold nav, sentence case) */
             [data-testid="stSidebar"] {{
                 background-color: var(--sidebar-bg) !important;
                 border-right: 1px solid var(--sidebar-border) !important;
-                min-width: 248px !important;
-                max-width: 280px !important;
+                min-width: 262px !important;
+                max-width: 300px !important;
             }}
             [data-testid="stSidebar"] > div:first-child {{
                 padding: 1rem 1rem 1.5rem 1rem !important;
@@ -408,59 +475,61 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             [data-testid="stSidebar"] p,
             [data-testid="stSidebar"] label,
             [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{
+                font-family: var(--font-ui) !important;
                 color: var(--sidebar-muted) !important;
                 font-size: var(--fs-caption) !important;
+                font-weight: 400 !important;
             }}
             .ws-brand {{
-                font-family: var(--font-heading) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-brand) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0.14em !important;
-                text-transform: uppercase !important;
+                font-weight: 700 !important;
+                letter-spacing: -0.02em !important;
+                text-transform: none !important;
                 color: var(--sidebar-text) !important;
                 line-height: 1.15 !important;
-                margin: 0 0 0.35rem 0 !important;
+                margin: 0 0 0.25rem 0 !important;
                 overflow-wrap: anywhere !important;
             }}
             .ws-brand-sub {{
-                font-family: var(--font-body) !important;
-                font-size: var(--fs-eyebrow) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0.16em !important;
-                text-transform: uppercase !important;
+                font-family: var(--font-ui) !important;
+                font-size: var(--fs-caption) !important;
+                font-weight: 400 !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 color: var(--sidebar-muted) !important;
-                margin: 0 0 1.05rem 0 !important;
+                margin: 0 0 1rem 0 !important;
                 padding-bottom: 0.85rem !important;
                 border-bottom: 1px solid var(--sidebar-border) !important;
-                line-height: 1.35 !important;
+                line-height: 1.4 !important;
             }}
 
             [data-testid="stSidebar"] .stButton > button {{
                 width: 100% !important;
                 justify-content: flex-start !important;
                 text-align: left !important;
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-nav) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0.12em !important;
-                text-transform: uppercase !important;
+                font-weight: 600 !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 min-height: 46px !important;
-                padding: 0.55rem 0.9rem !important;
+                padding: 0.5rem 0.9rem !important;
                 border-radius: 0px !important;
                 margin-bottom: 0.22rem !important;
                 border: 1px solid transparent !important;
-                border-left: 2px solid transparent !important;
+                border-left: 3px solid transparent !important;
                 background-color: transparent !important;
                 color: var(--sidebar-text) !important;
                 box-shadow: none !important;
                 transition: background-color var(--noire-t-micro) var(--noire-ease), color var(--noire-t-micro) var(--noire-ease), border-color var(--noire-t-micro) var(--noire-ease);
             }}
             [data-testid="stSidebar"] .stButton > button p {{
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-nav) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0.12em !important;
-                text-transform: uppercase !important;
+                font-weight: 600 !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 color: var(--sidebar-text) !important;
                 margin: 0 !important;
             }}
@@ -472,12 +541,11 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             }}
             [data-testid="stSidebar"] .stButton > button[kind="primary"] p {{
                 color: var(--sidebar-active-fg) !important;
-                font-weight: 700 !important;
+                font-weight: 600 !important;
             }}
             [data-testid="stSidebar"] hr {{
                 border-color: var(--sidebar-border) !important;
             }}
-            /* Keep Light/Dark sidebar pair compact side-by-side even on small phones */
             [data-testid="stSidebar"] [data-testid="stHorizontalBlock"] {{
                 flex-wrap: nowrap !important;
                 gap: 0.4rem !important;
@@ -494,66 +562,69 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border-color: var(--sidebar-border) !important;
             }}
 
-            /* Editorial Boska Headings */
+            /* Modern Inter Heading Hierarchy (Bold 700 / SemiBold 600, sentence case) */
             .ws-h1 {{
-                font-family: var(--font-heading) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-h1) !important;
-                font-weight: 300 !important;
-                letter-spacing: -0.015em !important;
+                font-weight: 700 !important;
+                letter-spacing: -0.025em !important;
+                text-transform: none !important;
                 color: var(--text) !important;
-                line-height: 1.06 !important;
+                line-height: 1.15 !important;
                 margin: 0 0 0.4rem 0 !important;
                 overflow-wrap: anywhere !important;
             }}
             .ws-eyebrow {{
-                font-family: var(--font-body) !important;
-                font-size: var(--fs-eyebrow) !important;
+                font-family: var(--font-ui) !important;
+                font-size: var(--fs-caption) !important;
                 font-weight: 500 !important;
-                letter-spacing: 0.22em !important;
-                text-transform: uppercase !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 color: var(--muted) !important;
-                margin: 0 0 0.35rem 0 !important;
+                margin: 0 0 0.3rem 0 !important;
                 display: flex;
                 align-items: center;
-                gap: 0.6rem;
+                gap: 0.55rem;
             }}
             .ws-eyebrow::before {{
                 content: "";
                 display: inline-block;
-                width: 24px;
-                height: 1px;
+                width: 20px;
+                height: 2px;
                 background-color: var(--gold);
                 flex-shrink: 0;
             }}
             .ws-lead {{
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-body) !important;
+                font-weight: 400 !important;
                 color: var(--muted) !important;
                 margin: 0 0 1.25rem 0 !important;
                 max-width: 72ch !important;
                 line-height: 1.55 !important;
             }}
             h2, .stMarkdown h2 {{
-                font-family: var(--font-heading) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-h2) !important;
-                font-weight: 300 !important;
-                letter-spacing: -0.02em !important;
+                font-weight: 600 !important;
+                letter-spacing: -0.015em !important;
+                text-transform: none !important;
                 color: var(--text) !important;
-                line-height: 1.12 !important;
-                margin: 1.6rem 0 0.65rem 0 !important;
-                padding-bottom: 0.35rem !important;
+                line-height: 1.22 !important;
+                margin: 1.7rem 0 0.7rem 0 !important;
+                padding-bottom: 0.4rem !important;
                 border-bottom: 1px solid var(--border) !important;
                 overflow-wrap: anywhere !important;
             }}
             h3, .stMarkdown h3 {{
-                font-family: var(--font-heading) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-h3) !important;
-                font-weight: 400 !important;
-                letter-spacing: 0.05em !important;
-                text-transform: uppercase !important;
+                font-weight: 600 !important;
+                letter-spacing: -0.01em !important;
+                text-transform: none !important;
                 color: var(--text) !important;
-                line-height: 1.2 !important;
-                margin: 1rem 0 0.45rem 0 !important;
+                line-height: 1.28 !important;
+                margin: 1.1rem 0 0.5rem 0 !important;
                 overflow-wrap: anywhere !important;
             }}
 
@@ -564,7 +635,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 text-underline-offset: 3px !important;
             }}
 
-            /* Sharp NOIRÉ Buttons (46-48px+ touch target, 0px radius, zero ellipsis clipping) */
+            /* Sharp 0px Buttons (Inter SemiBold 600, sentence case, >=46px touch target) */
             .stButton > button[kind="primary"],
             [data-testid="baseButton-primary"],
             .stFormSubmitButton > button {{
@@ -573,12 +644,12 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px solid var(--accent) !important;
                 border-radius: 0px !important;
                 min-height: var(--ctrl-h) !important;
-                padding: 0.48rem 0.85rem !important;
-                font-family: var(--font-body) !important;
+                padding: 0.5rem 1.05rem !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-btn) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0.08em !important;
-                text-transform: uppercase !important;
+                font-weight: 600 !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 box-shadow: none !important;
                 white-space: normal !important;
                 overflow: visible !important;
@@ -592,11 +663,11 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             [data-testid="baseButton-primary"] p,
             .stFormSubmitButton > button p {{
                 color: var(--accent-fg) !important;
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-btn) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0.08em !important;
-                text-transform: uppercase !important;
+                font-weight: 600 !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 white-space: normal !important;
                 overflow: visible !important;
                 text-overflow: clip !important;
@@ -612,12 +683,12 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px solid var(--border-strong) !important;
                 border-radius: 0px !important;
                 min-height: var(--ctrl-h) !important;
-                padding: 0.48rem 0.78rem !important;
-                font-family: var(--font-body) !important;
+                padding: 0.48rem 0.95rem !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-btn) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0.08em !important;
-                text-transform: uppercase !important;
+                font-weight: 600 !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 box-shadow: none !important;
                 white-space: normal !important;
                 overflow: visible !important;
@@ -631,11 +702,11 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             [data-testid="baseButton-secondary"] p,
             .stDownloadButton > button p {{
                 color: var(--text) !important;
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-btn) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0.08em !important;
-                text-transform: uppercase !important;
+                font-weight: 600 !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 white-space: normal !important;
                 overflow: visible !important;
                 text-overflow: clip !important;
@@ -648,7 +719,6 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 cursor: not-allowed !important;
             }}
 
-            /* Gate hover inversions cleanly for pointer devices only */
             @media (hover: hover) and (pointer: fine) {{
                 [data-testid="stSidebar"] .stButton > button:hover {{
                     background-color: var(--sidebar-hover) !important;
@@ -674,14 +744,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 }}
             }}
 
-            /* Inputs, Textareas, Selects, Placeholders, Inline Code (high contrast in Light & Dark) */
-            p code, li code, span code, .stMarkdown code {{
-                background-color: var(--elevated) !important;
-                color: var(--text) !important;
-                border: 1px solid var(--border-strong) !important;
-                border-radius: 0px !important;
-                padding: 0.08rem 0.35rem !important;
-            }}
+            /* Inputs, Textareas, Selectboxes, MultiSelects (Light & Dark + Streamlit 1.69 react-aria) */
             [data-baseweb="input"],
             [data-baseweb="input"] > div,
             [data-baseweb="base-input"] {{
@@ -711,8 +774,9 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 caret-color: var(--text) !important;
                 border: 1px solid var(--border-strong) !important;
                 border-radius: 0px !important;
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-input) !important;
+                font-weight: 400 !important;
                 min-height: var(--ctrl-h) !important;
                 box-shadow: none !important;
             }}
@@ -734,25 +798,14 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 color: var(--text) !important;
                 border-color: var(--border-strong) !important;
                 border-radius: 0px !important;
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-input) !important;
                 box-shadow: none !important;
-            }}
-            .stSelectbox [data-baseweb="select"] > div,
-            .stMultiSelect [data-baseweb="select"] > div {{
-                border: 1px solid var(--border-strong) !important;
-                min-height: var(--ctrl-h) !important;
-            }}
-            .stSelectbox [data-baseweb="select"] div,
-            .stSelectbox [data-baseweb="select"] span,
-            .stMultiSelect [data-baseweb="select"] div {{
-                color: var(--text) !important;
             }}
             .stSelectbox svg, .stMultiSelect svg {{
                 color: var(--text) !important;
                 fill: var(--text) !important;
             }}
-            /* Streamlit 1.69+ react-aria ComboBox / Select / MultiSelect */
             [data-testid="stSelectbox"] [role="group"],
             [data-testid="stMultiSelect"] [role="group"],
             [data-testid="stSelectbox"] .react-aria-ComboBox > div,
@@ -769,7 +822,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 background-color: transparent !important;
                 color: var(--text) !important;
                 caret-color: var(--text) !important;
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-input) !important;
             }}
             [data-testid="stSelectbox"] button[aria-haspopup="listbox"],
@@ -793,7 +846,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             }}
             [role="option"] {{
                 color: var(--text) !important;
-                font-family: var(--font-body) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-input) !important;
                 border-radius: 0px !important;
             }}
@@ -806,6 +859,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 background-color: var(--accent) !important;
                 color: var(--accent-fg) !important;
                 border-radius: 0px !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-caption) !important;
                 font-weight: 500 !important;
             }}
@@ -814,23 +868,12 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 color: var(--accent-fg) !important;
                 fill: var(--accent-fg) !important;
             }}
-            [data-baseweb="popover"] ul,
-            [data-baseweb="menu"] {{
-                background-color: var(--surface) !important;
-                color: var(--text) !important;
-                border: 1px solid var(--border-strong) !important;
-                border-radius: 0px !important;
-            }}
-            [data-baseweb="menu"] li {{
-                font-size: var(--fs-input) !important;
-                color: var(--text) !important;
-            }}
 
             /* Radio & Checkbox touch targets (min 44px height) */
             [data-testid="stRadio"] > div {{
                 display: flex !important;
                 flex-wrap: wrap !important;
-                gap: 0.5rem 1.25rem !important;
+                gap: 0.45rem 1.25rem !important;
             }}
             [data-testid="stRadio"] label,
             [data-testid="stCheckbox"] label {{
@@ -841,6 +884,8 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             }}
             [data-testid="stCheckbox"] label p,
             [data-testid="stRadio"] label p {{
+                font-family: var(--font-ui) !important;
+                font-size: var(--fs-body) !important;
                 overflow-wrap: anywhere !important;
             }}
 
@@ -849,13 +894,14 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             .stDownloadButton > button:focus-visible,
             .stTextInput input:focus-visible,
             .stTextArea textarea:focus-visible,
-            [data-baseweb="select"] > div:focus-within,
+            [data-testid="stSelectbox"] [role="group"]:focus-within,
+            [data-testid="stMultiSelect"] [role="group"]:focus-within,
             header[data-testid="stHeader"] button:focus-visible {{
                 outline: 2px solid var(--focus) !important;
                 outline-offset: 2px !important;
             }}
 
-            /* Progress bar in NOIRÉ brushed gold */
+            /* Progress bar */
             .stProgress > div > div {{
                 background-color: var(--elevated) !important;
                 border-radius: 0px !important;
@@ -865,18 +911,20 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border-radius: 0px !important;
             }}
 
-            /* Tables, Charts, Expanders, Metrics, Alerts, Uploader */
+            /* Charts, Tables, Expanders, Metrics, Alerts, File Uploader */
             [data-testid="stPlotlyChart"],
             [data-testid="stPlotlyChart"] > div {{
                 max-width: 100% !important;
                 overflow-x: auto !important;
                 border: 1px solid var(--border) !important;
                 background-color: var(--surface) !important;
-                padding: 0.25rem !important;
+                padding: 0.35rem !important;
             }}
             [data-testid="stDataFrame"],
             [data-testid="stDataFrame"] * {{
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-table) !important;
+                font-variant-numeric: tabular-nums !important;
             }}
             [data-testid="stDataFrame"] {{
                 border: 1px solid var(--border) !important;
@@ -900,11 +948,22 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             }}
             [data-testid="stExpander"] summary,
             [data-testid="stExpander"] summary p,
-            [data-testid="stExpander"] summary span {{
+            [data-testid="stExpander"] summary span:not([data-testid="stIconMaterial"]) {{
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-nav) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0.06em !important;
+                font-weight: 600 !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 color: var(--text) !important;
+            }}
+            [data-testid="stIconMaterial"],
+            span[data-testid="stIconMaterial"] {{
+                font-family: "Material Symbols Rounded" !important;
+                font-weight: 400 !important;
+                font-style: normal !important;
+                letter-spacing: normal !important;
+                text-transform: none !important;
+                color: inherit !important;
             }}
             [data-testid="stExpander"] summary svg {{
                 color: var(--text) !important;
@@ -914,19 +973,21 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 background-color: var(--surface);
                 border: 1px solid var(--border);
                 border-radius: 0px;
-                padding: 0.9rem 1rem;
+                padding: 1rem 1.15rem;
             }}
             [data-testid="stMetricLabel"] p {{
-                font-size: var(--fs-eyebrow) !important;
-                letter-spacing: 0.12em !important;
-                text-transform: uppercase !important;
+                font-family: var(--font-ui) !important;
+                font-size: var(--fs-caption) !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
                 color: var(--muted) !important;
                 font-weight: 500 !important;
             }}
             [data-testid="stMetricValue"] {{
-                font-family: var(--font-heading) !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-metric) !important;
-                font-weight: 400 !important;
+                font-weight: 700 !important;
+                font-variant-numeric: tabular-nums !important;
                 color: var(--text) !important;
             }}
             [data-testid="stAlert"] {{
@@ -935,6 +996,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px solid var(--border-strong) !important;
                 border-left: 3px solid var(--gold) !important;
                 border-radius: 0px !important;
+                font-family: var(--font-ui) !important;
                 font-size: var(--fs-body) !important;
             }}
             [data-testid="stFileUploader"] section {{
@@ -942,108 +1004,119 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px dashed var(--border-strong) !important;
                 border-radius: 0px !important;
                 padding: 1rem !important;
+                font-family: var(--font-ui) !important;
+                font-size: var(--fs-body) !important;
             }}
             [data-testid="stFileUploader"] button {{
                 min-height: 44px !important;
                 border-radius: 0px !important;
+                font-family: var(--font-ui) !important;
+                font-size: var(--fs-btn) !important;
+                font-weight: 600 !important;
             }}
 
-            /* Responsive CSS Grids for Summary & Use-Case Cards (zero fixed px overflow) */
+            /* Responsive Summary & Use-Case Grids (tabular numerals, sentence case) */
             .noire-summary-grid {{
                 display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
                 gap: 0px;
                 border: 1px solid var(--border);
                 margin: 0.75rem 0 0.9rem 0;
                 background-color: var(--surface);
             }}
             .noire-summary-cell {{
-                padding: 1rem 1.1rem;
+                padding: 1.05rem 1.15rem;
                 border-right: 1px solid var(--border);
                 border-bottom: 1px solid var(--border);
                 min-width: 0;
             }}
             .noire-summary-label {{
-                font-family: var(--font-body);
-                font-size: var(--fs-eyebrow);
+                font-family: var(--font-ui);
+                font-size: var(--fs-caption);
                 font-weight: 500;
-                letter-spacing: 0.14em;
-                text-transform: uppercase;
+                letter-spacing: 0;
+                text-transform: none;
                 color: var(--muted);
                 margin-bottom: 0.35rem;
                 overflow-wrap: anywhere;
             }}
             .noire-summary-value {{
-                font-family: var(--font-heading);
+                font-family: var(--font-ui);
                 font-size: var(--fs-metric);
-                font-weight: 400;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
                 color: var(--text);
-                line-height: 1.1;
+                line-height: 1.08;
+                letter-spacing: -0.02em;
                 overflow-wrap: anywhere;
             }}
             .noire-usecase-grid {{
                 display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-                gap: 0.75rem;
-                margin: 0.6rem 0 0.75rem 0;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+                gap: 0.8rem;
+                margin: 0.65rem 0 0.85rem 0;
             }}
             .ws-usecase-card {{
                 background-color: var(--surface);
                 border: 1px solid var(--border);
                 border-top: 2px solid var(--gold);
                 border-radius: 0px;
-                padding: 1rem 1.1rem;
+                padding: 1.05rem 1.15rem;
                 height: 100%;
                 min-width: 0;
                 overflow-wrap: anywhere;
             }}
             .ws-usecase-label {{
-                font-family: var(--font-body);
-                font-size: var(--fs-eyebrow);
+                font-family: var(--font-ui);
+                font-size: var(--fs-caption);
                 font-weight: 500;
-                letter-spacing: 0.14em;
-                text-transform: uppercase;
+                letter-spacing: 0;
+                text-transform: none;
                 color: var(--muted);
                 margin-bottom: 0.35rem;
             }}
             .ws-usecase-value {{
-                font-family: var(--font-heading);
-                font-size: var(--fs-h3);
-                font-weight: 400;
+                font-family: var(--font-ui);
+                font-size: var(--fs-model);
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
                 color: var(--text);
-                line-height: 1.25;
+                line-height: 1.28;
                 overflow-wrap: anywhere;
             }}
 
-            /* Mobile-friendly stacked comparison cards (shown <=809.98px alongside table) */
+            /* Mobile stacked comparison cards (shown <=809.98px) */
             .noire-mobile-cards {{
                 display: none;
                 gap: 0.75rem;
                 flex-direction: column;
-                margin: 0.6rem 0;
+                margin: 0.65rem 0;
             }}
             .noire-mobile-row-card {{
                 background-color: var(--surface);
                 border: 1px solid var(--border);
                 border-left: 3px solid var(--gold);
-                padding: 0.9rem 1rem;
+                padding: 1rem 1.1rem;
                 overflow-wrap: anywhere;
             }}
             .noire-mobile-row-head {{
-                font-family: var(--font-heading);
-                font-size: var(--fs-h3);
-                font-weight: 400;
+                font-family: var(--font-ui);
+                font-size: var(--fs-model);
+                font-weight: 600;
                 color: var(--text);
-                margin-bottom: 0.5rem;
-                padding-bottom: 0.35rem;
+                margin-bottom: 0.6rem;
+                padding-bottom: 0.4rem;
                 border-bottom: 1px solid var(--border);
                 overflow-wrap: anywhere;
             }}
             .noire-mobile-kv {{
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 0.45rem 0.75rem;
-                font-size: var(--fs-caption);
+                gap: 0.55rem 0.8rem;
+                font-family: var(--font-ui);
+                font-size: var(--fs-table);
+                font-weight: 500;
+                font-variant-numeric: tabular-nums;
                 color: var(--text);
             }}
             .noire-mobile-kv span {{
@@ -1051,11 +1124,11 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             }}
             .noire-mobile-kv strong {{
                 color: var(--muted);
-                font-weight: 500;
+                font-weight: 400;
                 display: block;
-                font-size: var(--fs-eyebrow);
-                letter-spacing: 0.08em;
-                text-transform: uppercase;
+                font-size: var(--fs-caption);
+                letter-spacing: 0;
+                text-transform: none;
             }}
 
             /* NOIRÉ Signature Obsidian Best-Model Recommendation Hero Panel */
@@ -1065,31 +1138,33 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px solid rgba(242, 237, 228, 0.14);
                 border-top: 2px solid var(--hero-border);
                 border-radius: 0px;
-                padding: clamp(1.1rem, 2.6vw, 1.85rem);
+                padding: clamp(1.15rem, 2.6vw, 1.9rem);
                 margin: 0.85rem 0 1.1rem 0;
                 max-width: 100%;
                 overflow-wrap: anywhere;
             }}
             .ws-rec-eyebrow {{
-                font-family: var(--font-body);
-                font-size: var(--fs-eyebrow);
+                font-family: var(--font-ui);
+                font-size: var(--fs-caption);
                 font-weight: 500;
-                letter-spacing: 0.2em;
-                text-transform: uppercase;
+                letter-spacing: 0;
+                text-transform: none;
                 color: var(--gold);
             }}
             .ws-rec-title {{
-                font-family: var(--font-heading);
+                font-family: var(--font-ui);
                 font-size: var(--fs-rec);
-                font-weight: 300;
+                font-weight: 700;
+                letter-spacing: -0.02em;
                 color: var(--hero-fg);
-                line-height: 1.12;
+                line-height: 1.15;
                 margin: 0.35rem 0 0.55rem 0;
                 overflow-wrap: anywhere;
             }}
             .ws-rec-body {{
-                font-family: var(--font-body);
+                font-family: var(--font-ui);
                 font-size: var(--fs-body);
+                font-weight: 400;
                 color: var(--hero-fg);
                 line-height: 1.55;
                 overflow-wrap: anywhere;
@@ -1101,29 +1176,31 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 margin-top: 1rem;
                 padding-top: 0.85rem;
                 border-top: 1px solid rgba(242, 237, 228, 0.16);
+                font-family: var(--font-ui);
                 font-size: var(--fs-caption);
+                font-variant-numeric: tabular-nums;
                 color: var(--hero-muted);
             }}
             .ws-rec-meta strong {{
                 color: var(--hero-fg);
-                font-weight: 500;
+                font-weight: 600;
             }}
 
-            /* Editorial Panels & Model Cards */
+            /* Model Selection Cards & Panels (generous padding, crisp Inter hierarchy) */
             .ws-card {{
                 background-color: var(--surface);
                 border: 1px solid var(--border);
                 border-radius: 0px;
-                padding: 1.1rem 1.25rem;
-                margin-bottom: 0.75rem;
+                padding: 1.15rem 1.3rem;
+                margin-bottom: 0.8rem;
                 overflow-wrap: anywhere;
             }}
             .ws-model-card {{
                 background-color: var(--surface);
                 border: 1px solid var(--border);
                 border-radius: 0px;
-                padding: 0.95rem 1.05rem;
-                margin-bottom: 0.35rem;
+                padding: 1.15rem 1.25rem;
+                margin-bottom: 0.45rem;
                 min-width: 0;
                 overflow-wrap: anywhere;
                 transition: border-color var(--noire-t-micro) var(--noire-ease);
@@ -1134,18 +1211,19 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 background-color: var(--elevated);
             }}
             .ws-model-name {{
-                font-family: var(--font-heading);
-                font-size: var(--fs-h3);
-                font-weight: 400;
+                font-family: var(--font-ui);
+                font-size: var(--fs-model);
+                font-weight: 600;
+                letter-spacing: -0.01em;
                 color: var(--text);
-                line-height: 1.2;
+                line-height: 1.25;
                 overflow-wrap: anywhere;
             }}
             .ws-model-id {{
                 font-family: var(--font-mono);
                 font-size: var(--fs-caption);
                 color: var(--muted);
-                margin: 0.2rem 0 0.5rem 0;
+                margin: 0.25rem 0 0.65rem 0;
                 overflow-wrap: anywhere;
             }}
             .ws-verified-box {{
@@ -1153,26 +1231,29 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px solid var(--border-strong);
                 border-left: 3px solid var(--gold);
                 border-radius: 0px;
-                padding: 1rem 1.25rem;
-                margin: 0.75rem 0;
+                padding: 1.1rem 1.3rem;
+                margin: 0.8rem 0;
                 overflow-wrap: anywhere;
             }}
             .ws-answer-big {{
-                font-family: var(--font-heading);
+                font-family: var(--font-ui);
                 font-size: var(--fs-answer);
-                font-weight: 300;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+                letter-spacing: -0.02em;
                 color: var(--text);
-                line-height: 1.15;
-                margin: 0.25rem 0 0.35rem 0;
+                line-height: 1.12;
+                margin: 0.3rem 0 0.4rem 0;
                 overflow-wrap: anywhere;
             }}
             .ws-explain {{
                 background-color: var(--elevated);
                 border-left: 2px solid var(--gold);
                 border-radius: 0px;
-                padding: 0.75rem 1rem;
-                margin: 0.65rem 0;
-                font-size: var(--fs-caption);
+                padding: 0.85rem 1.05rem;
+                margin: 0.7rem 0;
+                font-family: var(--font-ui);
+                font-size: var(--fs-body);
                 color: var(--text);
                 overflow-wrap: anywhere;
             }}
@@ -1181,8 +1262,9 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px solid var(--warn-border);
                 color: var(--warn-text);
                 border-radius: 0px;
-                padding: 0.85rem 1rem;
+                padding: 0.9rem 1.05rem;
                 margin: 0.65rem 0;
+                font-family: var(--font-ui);
                 font-size: var(--fs-body);
                 line-height: 1.5;
                 overflow-wrap: anywhere;
@@ -1192,8 +1274,9 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px solid var(--ok-border);
                 color: var(--ok-text);
                 border-radius: 0px;
-                padding: 0.75rem 1rem;
+                padding: 0.85rem 1.05rem;
                 margin: 0.6rem 0;
+                font-family: var(--font-ui);
                 font-size: var(--fs-body);
                 overflow-wrap: anywhere;
             }}
@@ -1202,21 +1285,22 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px solid var(--err-border);
                 color: var(--err-text);
                 border-radius: 0px;
-                padding: 0.75rem 1rem;
+                padding: 0.85rem 1.05rem;
                 margin: 0.6rem 0;
+                font-family: var(--font-ui);
                 font-size: var(--fs-body);
                 overflow-wrap: anywhere;
             }}
             .ws-status {{
                 display: inline-block;
-                padding: 0.2rem 0.55rem;
+                padding: 0.25rem 0.65rem;
                 border-radius: 0px;
-                font-family: var(--font-body);
-                font-size: var(--fs-eyebrow);
+                font-family: var(--font-ui);
+                font-size: var(--fs-caption);
                 font-weight: 500;
-                letter-spacing: 0.08em;
-                text-transform: uppercase;
-                margin: 0.1rem 0.25rem 0.1rem 0;
+                letter-spacing: 0;
+                text-transform: none;
+                margin: 0.15rem 0.3rem 0.15rem 0;
                 max-width: 100%;
                 overflow-wrap: anywhere;
             }}
@@ -1227,7 +1311,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             .ws-divider {{ border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0; }}
             .ws-sidebar-hr {{ border: 0; border-top: 1px solid var(--sidebar-border); margin: 0.9rem 0; }}
 
-            /* Tablet breakpoints (official NOIRÉ 810px - 1199.98px & <=1023.98px) */
+            /* Tablet breakpoints (official NOIRÉ 810px - 1199.98px) */
             @media (max-width: 1199.98px) {{
                 [data-testid="stMain"] [data-testid="stHorizontalBlock"] {{
                     flex-wrap: wrap !important;
@@ -1235,7 +1319,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 }}
                 [data-testid="stMain"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
                     flex: 1 1 calc(50% - 0.75rem) !important;
-                    min-width: min(100%, 240px) !important;
+                    min-width: min(100%, 260px) !important;
                 }}
             }}
 
@@ -1254,6 +1338,10 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                     min-width: 100% !important;
                     width: 100% !important;
                 }}
+                [data-testid="stMain"] .stButton > button,
+                [data-testid="stMain"] .stDownloadButton > button {{
+                    width: 100% !important;
+                }}
                 .ws-rec-meta {{
                     flex-direction: column !important;
                     gap: 0.45rem !important;
@@ -1268,11 +1356,11 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                     grid-template-columns: repeat(2, minmax(0, 1fr));
                 }}
                 [data-testid="stSidebar"] {{
-                    max-width: min(86vw, 300px) !important;
+                    max-width: min(86vw, 310px) !important;
                 }}
             }}
 
-            /* Extra-small smartphone (320px - 375px) */
+            /* Extra-small smartphones (320px - 390px) */
             @media (max-width: 390px) {{
                 [data-testid="stMainBlockContainer"],
                 .block-container {{
@@ -1286,7 +1374,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 }}
             }}
 
-            /* Reduced motion preference (official NOIRÉ media rule) */
+            /* Reduced motion preference */
             @media (prefers-reduced-motion: reduce) {{
                 *, *::before, *::after {{
                     transition-duration: 0.01ms !important;

@@ -16,8 +16,8 @@ import plotly.graph_objects as go
 
 from ui.theme import get_palette
 
-_FONT = "Satoshi, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif"
-_TITLE_FONT = "Boska, Georgia, Times New Roman, serif"
+_FONT = "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif"
+_TITLE_FONT = "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif"
 
 CHART_CONFIG: dict[str, object] = {
     "responsive": True,
@@ -111,7 +111,7 @@ def _apply_layout(
     lbl_sz = fs["chart_label"]
     fig.update_layout(
         title=dict(
-            text=title,
+            text=f"<b>{title}</b>",
             x=0.0,
             xanchor="left",
             y=0.97,
@@ -122,8 +122,8 @@ def _apply_layout(
         paper_bgcolor=p["surface"],
         plot_bgcolor=p["surface"],
         font=dict(family=_FONT, size=lbl_sz, color=p["text"]),
-        height=max(height, 270 + max(0, lbl_sz - 14) * 16),
-        margin=dict(l=16, r=right_margin, t=(118 if show_legend else 68) + max(0, title_sz - 20) * 2, b=56),
+        height=max(height, 280 + max(0, lbl_sz - 14) * 18),
+        margin=dict(l=16, r=right_margin, t=(126 if show_legend else 74) + max(0, title_sz - 21) * 2, b=58),
         showlegend=show_legend,
         legend=dict(
             orientation="h",
@@ -131,7 +131,7 @@ def _apply_layout(
             xanchor="left",
             y=1.02,
             yanchor="bottom",
-            font=dict(family=_FONT, size=max(11, lbl_sz - 1), color=p["text"]),
+            font=dict(family=_FONT, size=max(14, lbl_sz - 1), color=p["text"]),
             bgcolor="rgba(0,0,0,0)",
             itemwidth=30,
         ),
