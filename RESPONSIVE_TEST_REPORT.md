@@ -1,5 +1,19 @@
 # NOIRÉ Responsive Frontend Test Report
 
+**Latest Pass (2026-12-27 — Custom 3-Font System: IBM Plex Mono + Inter Italic + Source Serif 4 Bold Italic):**
+- **Loaded fonts verified via `document.fonts` (`1440×900`):** `IBM Plex Mono` (`400/500/600/700`), `Inter` (`100 900 normal` & `100 900 italic`), `Source Serif 4` (`200 900 italic`), `Material Symbols Rounded` (`400 normal`).
+- **Computed role verification (`Normal`, `17px` base):**
+  - `390×844`: `h1` `Source Serif 4` `32.00px` `700 italic`, `h2` `28.00px` `700 italic`, `nav` `IBM Plex Mono` `16.00px`, `model` `IBM Plex Mono` `17.00px` `600`, `lead` `Inter` `16.00px` `italic`, `score` `IBM Plex Mono` `26.00px` `700`, `icon` `Material Symbols Rounded`.
+  - `1440×900`: `h1` `Source Serif 4` `42.00px` `700 italic`, `h2` `36.00px` `700 italic`, `nav` `IBM Plex Mono` `18.00px`, `model` `IBM Plex Mono` `20.00px` `600`, `lead` `Inter` `18.00px` `italic`, `score` `IBM Plex Mono` `38.00px` `700`, `icon` `Material Symbols Rounded`.
+- **Responsive & overflow checks:** `320×568`, `390×844`, `768×1024`, `1024×768`, `1440×900`, `1920×1080`, `2560×1440` → `0px` horizontal overflow, `0` header overlaps, `0` runtime exceptions. *(Note: `1920×1080` and `2560×1440` ran after the preset loop set `Extra Large 23px`, confirming `0px` overflow even at maximum scale; user's original `data/ui_preferences.json` was restored cleanly.)*
+- **All 4 font presets (`Small`, `Normal`, `Large`, `Extra Large`):** `0px` overflow at both `1440×900` and `320×568`.
+- **Regression, DB & Security:** `pytest -q -W default` → **`112 passed in 16.14s`** (after removing `11` em dashes in `ui/theme.py` comments); `pip check` clean; `DIFF_SECRET_HITS: []`.
+- **Screenshots:** `reports/responsive/three_font_final/` (git-ignored). *(Headless Chromium emulation only; no physical smartphone or tablet tested.)*
+
+---
+
+## Previous Inter-Only Typography Pass
+
 **Latest Pass (2026-12-27 — Locally Bundled Inter Variable Typography Pass):**
 - **Loaded font verified via `document.fonts`:** `Inter:100 900` (from local `static/fonts/InterVariable.ttf`, `HTTP 200`, `876,576` bytes, SIL OFL 1.1; thin serif `Boska` & `Satoshi` completely removed; `Material Symbols Rounded` preserved for Streamlit expander icons after fixing a `span` override).
 - **Computed sizes at `Normal` (`17px` mobile base / `19px` desktop base):** `390×844` → `h1=30.00px (700, tt: none)`, `body=17.00px (400)`; `1440×900` → `h1=40.00px (700, tt: none)`, `body=19.00px (400)`; `1920×1080` & `2560×1440` → `h1=40px`, `body=19px`.

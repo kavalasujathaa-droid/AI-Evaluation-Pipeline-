@@ -1,13 +1,21 @@
-"""Authorized NOIRÉ color palette + modern Inter responsive typography system.
+"""Authorized NOIRÉ color palette + custom 3-font responsive typography system.
 
 Color palette, sharp 0px geometry, hairlines, dark/light surfaces, and official
 breakpoints are preserved verbatim from NOIRÉ (https://noirei.framer.website/
 by Shohag Sorkar, Framer Marketplace: https://www.framer.com/marketplace/templates/noir-hotel/).
 
-Typography uses the locally bundled Inter Variable font (SIL OFL 1.1,
-static/fonts/InterVariable.ttf, served via Streamlit static serving at
-/app/static/fonts/InterVariable.ttf) with graceful system sans-serif fallbacks.
-Monospace is reserved strictly for programming code blocks and exact model IDs.
+Locally bundled SIL OFL 1.1 webfonts (served via Streamlit static serving at
+/app/static/fonts/, zero external CDN requests, real selectable/accessible text):
+1. Style 1 (Monospace): IBM Plex Mono (400, 500, 600, 700)
+   Navigation labels, AI model names, model identifiers, technical settings,
+   numerical metrics, and evaluation details (17px mobile -> 20px desktop).
+2. Style 2 (Sans-serif Italic + Regular Inter): Inter Variable + Inter Italic
+   Italic for instructions, supporting descriptions, input placeholders,
+   result explanations, and helper text (16px mobile -> 18px desktop).
+   Regular Inter for long paragraphs, tables, and AI-generated answers.
+3. Style 3 (Bold Italic Serif): Source Serif 4 Italic (weight 700)
+   Application title, page headings, results headings, Best Model Recommendation,
+   and important conclusions (26-32px mobile -> 34-42px desktop).
 """
 
 from __future__ import annotations
@@ -30,7 +38,7 @@ FONT_PRESETS: list[tuple[str, int]] = [
 DEFAULT_FONT_SIZE_PX = 17
 _PREFS_PATH: Path = DATA_DIR / "ui_preferences.json"
 
-INTER_LOCAL_FONT_URL = "/app/static/fonts/InterVariable.ttf"
+FONT_BASE_URL = "/app/static/fonts"
 
 
 def clamp_font_size(px: Any) -> int:
@@ -52,68 +60,57 @@ def _scale_clamp(mob_px: float, desk_px: float, scale: float, *, floor_px: float
     """Build a fluid CSS clamp() linearly interpolating between 390px and 1440px."""
     lo = max(floor_px, round(mob_px * scale, 1))
     hi = max(lo + 0.5, round(desk_px * scale, 1))
-    # Slope across 1050px span (390px -> 1440px)
     vw_coef = round((hi - lo) / 10.5, 3)
     intercept = round(lo - (vw_coef * 3.9), 2)
     return f"clamp({lo}px, {vw_coef}vw + {intercept}px, {hi}px)"
 
 
 def compute_font_scale(base_px: int = DEFAULT_FONT_SIZE_PX) -> dict[str, Any]:
-    """Return proportional Inter font sizes (mobile 390px -> desktop 1440px).
-
-    At Normal (base_px=17, scale=1.0), matches exact requested scale:
-    - App title: 26px mobile -> 32px desktop (700)
-    - Main H1: 30px -> 40px (700)
-    - Section H2: 24px -> 28px (600)
-    - Subheading H3: 22px -> 24px (600)
-    - Model name: 20px -> 22px (600)
-    - Body: 17px -> 19px (400)
-    - Nav / Input / Button: 17px -> 18px (600 / 400 / 600)
-    - Tables: 15px -> 17px (400)
-    - Graph titles: 20px mobile / 23px desktop (600)
-    - Graph labels: 14px mobile / 16px desktop (400)
-    - Captions: 14px -> 15px (400)
-    - Result scores: 36px -> 44px (700, tabular-nums)
-    """
+    """Return proportional sizes for the 3-font system (Normal = 17px base, scale = 1.0)."""
     b = clamp_font_size(base_px)
     scale = b / float(DEFAULT_FONT_SIZE_PX)
     return {
         "scale": round(scale, 4),
         "base": b,
         "body": b,
-        "body_desk": max(15, round(19 * scale)),
-        "brand": max(21, round(32 * scale)),
-        "h1": max(28, round(40 * scale)),
-        "h2": max(22, round(28 * scale)),
-        "h3": max(19, round(24 * scale)),
-        "model": max(18, round(22 * scale)),
+        "brand": max(21, round(34 * scale)),
+        "h1": max(28, round(42 * scale)),
+        "h2": max(24, round(36 * scale)),
+        "h3": max(22, round(34 * scale)),
+        "model": max(16, round(20 * scale)),
+        "mono": max(15, round(20 * scale)),
+        "italic": max(14, round(18 * scale)),
         "nav": max(15, round(18 * scale)),
         "btn": max(15, round(18 * scale)),
         "input": max(15, round(18 * scale)),
         "table": max(14, round(17 * scale)),
-        "caption": max(14, round(15 * scale)),
-        "metric": max(30, round(44 * scale)),
-        "answer_big": max(30, round(44 * scale)),
-        "rec_title": max(26, round(36 * scale)),
+        "caption": max(14, round(16 * scale)),
+        "metric": max(28, round(38 * scale)),
+        "answer_big": max(28, round(42 * scale)),
+        "rec_title": max(26, round(38 * scale)),
+        "conclusion": max(24, round(34 * scale)),
         "chart_title": max(19, round(23 * scale)),
-        "chart_title_mobile": max(17, round(20 * scale)),
         "chart_label": max(14, round(16 * scale)),
-        "chart_label_mobile": max(13, round(14 * scale)),
         "control_h": max(46, round(48 * max(0.95, scale))),
-        # Fluid CSS clamp() strings
-        "css_brand": _scale_clamp(26, 32, scale, floor_px=21),
-        "css_h1": _scale_clamp(30, 40, scale, floor_px=24),
-        "css_h2": _scale_clamp(24, 28, scale, floor_px=20),
-        "css_h3": _scale_clamp(22, 24, scale, floor_px=18),
-        "css_model": _scale_clamp(20, 22, scale, floor_px=17),
-        "css_body": _scale_clamp(17, 19, scale, floor_px=14),
-        "css_nav": _scale_clamp(17, 18, scale, floor_px=14),
-        "css_input": _scale_clamp(17, 18, scale, floor_px=14),
-        "css_btn": _scale_clamp(17, 18, scale, floor_px=14),
+        # Style 1: IBM Plex Mono (17px mobile -> 20px desktop)
+        "css_mono": _scale_clamp(17, 20, scale, floor_px=14),
+        "css_nav": _scale_clamp(17, 19, scale, floor_px=14),
+        "css_model": _scale_clamp(17, 20, scale, floor_px=14),
+        "css_score": _scale_clamp(26, 38, scale, floor_px=22),
+        # Style 2: Inter Italic (16px -> 18px) & Inter Regular (16-18px -> 17-19px)
+        "css_italic": _scale_clamp(16, 18, scale, floor_px=14),
+        "css_body": _scale_clamp(16, 18, scale, floor_px=14),
+        "css_input": _scale_clamp(16, 18, scale, floor_px=14),
+        "css_btn": _scale_clamp(16, 18, scale, floor_px=14),
         "css_table": _scale_clamp(15, 17, scale, floor_px=13),
-        "css_caption": _scale_clamp(14, 15, scale, floor_px=13),
-        "css_score": _scale_clamp(36, 44, scale, floor_px=28),
-        "css_rec": _scale_clamp(28, 36, scale, floor_px=22),
+        "css_caption": _scale_clamp(15, 17, scale, floor_px=13),
+        # Style 3: Source Serif 4 Bold Italic (26-32px mobile -> 34-42px desktop)
+        "css_brand": _scale_clamp(26, 34, scale, floor_px=21),
+        "css_h1": _scale_clamp(32, 42, scale, floor_px=25),
+        "css_h2": _scale_clamp(28, 36, scale, floor_px=22),
+        "css_h3": _scale_clamp(26, 34, scale, floor_px=20),
+        "css_rec": _scale_clamp(28, 38, scale, floor_px=22),
+        "css_conclusion": _scale_clamp(26, 34, scale, floor_px=20),
     }
 
 
@@ -259,17 +256,59 @@ def get_palette(theme_name: str = "light") -> dict[str, str]:
 
 
 def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZE_PX) -> None:
-    """Inject authorized NOIRÉ palette with locally bundled Inter Variable typography."""
+    """Inject NOIRÉ palette with custom 3-font typography (IBM Plex Mono, Inter Italic, Source Serif 4 Bold Italic)."""
     p = get_palette(theme_name)
     f = compute_font_scale(font_size_px)
     st.markdown(
         f"""
         <style>
             @font-face {{
+                font-family: "IBM Plex Mono";
+                src: url("{FONT_BASE_URL}/IBMPlexMono-Regular.ttf") format("truetype");
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+            }}
+            @font-face {{
+                font-family: "IBM Plex Mono";
+                src: url("{FONT_BASE_URL}/IBMPlexMono-Medium.ttf") format("truetype");
+                font-weight: 500;
+                font-style: normal;
+                font-display: swap;
+            }}
+            @font-face {{
+                font-family: "IBM Plex Mono";
+                src: url("{FONT_BASE_URL}/IBMPlexMono-SemiBold.ttf") format("truetype");
+                font-weight: 600;
+                font-style: normal;
+                font-display: swap;
+            }}
+            @font-face {{
+                font-family: "IBM Plex Mono";
+                src: url("{FONT_BASE_URL}/IBMPlexMono-Bold.ttf") format("truetype");
+                font-weight: 700;
+                font-style: normal;
+                font-display: swap;
+            }}
+            @font-face {{
                 font-family: "Inter";
-                src: url("{INTER_LOCAL_FONT_URL}") format("truetype");
+                src: url("{FONT_BASE_URL}/InterVariable.ttf") format("truetype");
                 font-weight: 100 900;
                 font-style: normal;
+                font-display: swap;
+            }}
+            @font-face {{
+                font-family: "Inter";
+                src: url("{FONT_BASE_URL}/InterVariable-Italic.ttf") format("truetype");
+                font-weight: 100 900;
+                font-style: italic;
+                font-display: swap;
+            }}
+            @font-face {{
+                font-family: "Source Serif 4";
+                src: url("{FONT_BASE_URL}/SourceSerif4-Italic.ttf") format("truetype");
+                font-weight: 200 900;
+                font-style: italic;
                 font-display: swap;
             }}
 
@@ -316,24 +355,31 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 --noire-ease: cubic-bezier(0.22, 1, 0.36, 1);
                 --noire-t-micro: 0.22s;
                 --noire-header: 60px;
-                --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-                --font-heading: var(--font-ui);
-                --font-body: var(--font-ui);
-                --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-                --fs-brand: {f['css_brand']};
-                --fs-h1: {f['css_h1']};
-                --fs-h2: {f['css_h2']};
-                --fs-h3: {f['css_h3']};
-                --fs-model: {f['css_model']};
-                --fs-body: {f['css_body']};
+
+                /* Three-font system */
+                --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+                --font-serif-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+                --font-heading: var(--font-serif-display);
+                --font-body: var(--font-sans);
+
+                --fs-mono: {f['css_mono']};
                 --fs-nav: {f['css_nav']};
+                --fs-model: {f['css_model']};
+                --fs-italic: {f['css_italic']};
+                --fs-body: {f['css_body']};
                 --fs-input: {f['css_input']};
                 --fs-btn: {f['css_btn']};
                 --fs-table: {f['css_table']};
                 --fs-caption: {f['css_caption']};
+                --fs-brand: {f['css_brand']};
+                --fs-h1: {f['css_h1']};
+                --fs-h2: {f['css_h2']};
+                --fs-h3: {f['css_h3']};
+                --fs-rec: {f['css_rec']};
+                --fs-conclusion: {f['css_conclusion']};
                 --fs-metric: {f['css_score']};
                 --fs-answer: {f['css_score']};
-                --fs-rec: {f['css_rec']};
                 --ctrl-h: {f['control_h']}px;
             }}
 
@@ -346,7 +392,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 max-width: 100vw !important;
                 background-color: var(--bg) !important;
                 color: var(--text) !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-sans) !important;
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;
             }}
@@ -354,37 +400,42 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
                 background-color: var(--bg) !important;
                 color: var(--text) !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-sans) !important;
                 font-size: var(--fs-body) !important;
                 line-height: 1.58 !important;
                 overflow-x: hidden !important;
                 max-width: 100% !important;
             }}
 
+            /* Regular Inter for long paragraphs and AI-generated answers */
             .stApp p, .stApp li, .stApp label, .stMarkdown, .stMarkdown p {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-sans) !important;
                 font-size: var(--fs-body) !important;
                 font-weight: 400 !important;
+                font-style: normal;
                 line-height: 1.58 !important;
                 color: var(--text) !important;
                 overflow-wrap: anywhere !important;
                 word-break: break-word !important;
             }}
-
             .stApp strong, .stMarkdown strong {{
                 font-weight: 600 !important;
             }}
 
-            .stApp small, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {{
-                font-family: var(--font-ui) !important;
-                font-size: var(--fs-caption) !important;
+            /* Style 2: Inter Italic (16-18px): helper text, captions, descriptions */
+            .stApp small,
+            [data-testid="stCaptionContainer"],
+            [data-testid="stCaptionContainer"] p {{
+                font-family: var(--font-sans) !important;
+                font-style: italic !important;
+                font-size: var(--fs-italic) !important;
                 font-weight: 400 !important;
-                line-height: 1.48 !important;
+                line-height: 1.5 !important;
                 color: var(--muted) !important;
                 overflow-wrap: anywhere !important;
             }}
 
-            /* Preserve monospace strictly for code blocks and inline code */
+            /* Style 1: IBM Plex Mono: code, model IDs, technical chips */
             .stMarkdown pre, .stMarkdown pre code, .stMarkdown code, p code, li code, span code {{
                 font-family: var(--font-mono) !important;
                 border-radius: 0px !important;
@@ -460,12 +511,23 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 fill: var(--sidebar-text) !important;
             }}
 
-            /* NOIRÉ Sidebar (sharp 0px geometry, strong Inter SemiBold nav, sentence case) */
+            /* Always preserve Streamlit Material icon font (prevents _arrow_right text bug) */
+            [data-testid="stIconMaterial"],
+            span[data-testid="stIconMaterial"] {{
+                font-family: "Material Symbols Rounded" !important;
+                font-weight: 400 !important;
+                font-style: normal !important;
+                letter-spacing: normal !important;
+                text-transform: none !important;
+                color: inherit !important;
+            }}
+
+            /* NOIRÉ Sidebar: Source Serif 4 Bold Italic brand + IBM Plex Mono navigation */
             [data-testid="stSidebar"] {{
                 background-color: var(--sidebar-bg) !important;
                 border-right: 1px solid var(--sidebar-border) !important;
-                min-width: 262px !important;
-                max-width: 300px !important;
+                min-width: 268px !important;
+                max-width: 310px !important;
             }}
             [data-testid="stSidebar"] > div:first-child {{
                 padding: 1rem 1rem 1.5rem 1rem !important;
@@ -475,42 +537,45 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             [data-testid="stSidebar"] p,
             [data-testid="stSidebar"] label,
             [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-sans) !important;
+                font-style: italic !important;
                 color: var(--sidebar-muted) !important;
                 font-size: var(--fs-caption) !important;
-                font-weight: 400 !important;
             }}
+            /* Style 3: Application Title (Source Serif 4 Bold Italic) */
             .ws-brand {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-serif-display) !important;
                 font-size: var(--fs-brand) !important;
                 font-weight: 700 !important;
-                letter-spacing: -0.02em !important;
+                font-style: italic !important;
+                letter-spacing: -0.015em !important;
                 text-transform: none !important;
                 color: var(--sidebar-text) !important;
-                line-height: 1.15 !important;
-                margin: 0 0 0.25rem 0 !important;
+                line-height: 1.12 !important;
+                margin: 0 0 0.3rem 0 !important;
                 overflow-wrap: anywhere !important;
             }}
             .ws-brand-sub {{
-                font-family: var(--font-ui) !important;
-                font-size: var(--fs-caption) !important;
+                font-family: var(--font-sans) !important;
+                font-style: italic !important;
+                font-size: var(--fs-italic) !important;
                 font-weight: 400 !important;
-                letter-spacing: 0 !important;
-                text-transform: none !important;
                 color: var(--sidebar-muted) !important;
                 margin: 0 0 1rem 0 !important;
                 padding-bottom: 0.85rem !important;
                 border-bottom: 1px solid var(--sidebar-border) !important;
-                line-height: 1.4 !important;
+                line-height: 1.38 !important;
             }}
 
+            /* Style 1: Navigation Labels (IBM Plex Mono, 17-19px) */
             [data-testid="stSidebar"] .stButton > button {{
                 width: 100% !important;
                 justify-content: flex-start !important;
                 text-align: left !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
+                font-style: normal !important;
                 font-size: var(--fs-nav) !important;
-                font-weight: 600 !important;
+                font-weight: 500 !important;
                 letter-spacing: 0 !important;
                 text-transform: none !important;
                 min-height: 46px !important;
@@ -525,9 +590,10 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 transition: background-color var(--noire-t-micro) var(--noire-ease), color var(--noire-t-micro) var(--noire-ease), border-color var(--noire-t-micro) var(--noire-ease);
             }}
             [data-testid="stSidebar"] .stButton > button p {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
+                font-style: normal !important;
                 font-size: var(--fs-nav) !important;
-                font-weight: 600 !important;
+                font-weight: 500 !important;
                 letter-spacing: 0 !important;
                 text-transform: none !important;
                 color: var(--sidebar-text) !important;
@@ -541,7 +607,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             }}
             [data-testid="stSidebar"] .stButton > button[kind="primary"] p {{
                 color: var(--sidebar-active-fg) !important;
-                font-weight: 600 !important;
+                font-weight: 700 !important;
             }}
             [data-testid="stSidebar"] hr {{
                 border-color: var(--sidebar-border) !important;
@@ -562,24 +628,24 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border-color: var(--sidebar-border) !important;
             }}
 
-            /* Modern Inter Heading Hierarchy (Bold 700 / SemiBold 600, sentence case) */
+            /* Style 3: Source Serif 4 Bold Italic Headings (26-32px mobile -> 34-42px desktop) */
             .ws-h1 {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-serif-display) !important;
                 font-size: var(--fs-h1) !important;
                 font-weight: 700 !important;
-                letter-spacing: -0.025em !important;
+                font-style: italic !important;
+                letter-spacing: -0.015em !important;
                 text-transform: none !important;
                 color: var(--text) !important;
-                line-height: 1.15 !important;
+                line-height: 1.12 !important;
                 margin: 0 0 0.4rem 0 !important;
                 overflow-wrap: anywhere !important;
             }}
             .ws-eyebrow {{
-                font-family: var(--font-ui) !important;
-                font-size: var(--fs-caption) !important;
-                font-weight: 500 !important;
-                letter-spacing: 0 !important;
-                text-transform: none !important;
+                font-family: var(--font-sans) !important;
+                font-style: italic !important;
+                font-size: var(--fs-italic) !important;
+                font-weight: 400 !important;
                 color: var(--muted) !important;
                 margin: 0 0 0.3rem 0 !important;
                 display: flex;
@@ -594,9 +660,11 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 background-color: var(--gold);
                 flex-shrink: 0;
             }}
+            /* Style 2: Instructions / Supporting descriptions (Inter Italic) */
             .ws-lead {{
-                font-family: var(--font-ui) !important;
-                font-size: var(--fs-body) !important;
+                font-family: var(--font-sans) !important;
+                font-style: italic !important;
+                font-size: var(--fs-italic) !important;
                 font-weight: 400 !important;
                 color: var(--muted) !important;
                 margin: 0 0 1.25rem 0 !important;
@@ -604,26 +672,28 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 line-height: 1.55 !important;
             }}
             h2, .stMarkdown h2 {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-serif-display) !important;
                 font-size: var(--fs-h2) !important;
-                font-weight: 600 !important;
-                letter-spacing: -0.015em !important;
+                font-weight: 700 !important;
+                font-style: italic !important;
+                letter-spacing: -0.01em !important;
                 text-transform: none !important;
                 color: var(--text) !important;
-                line-height: 1.22 !important;
+                line-height: 1.18 !important;
                 margin: 1.7rem 0 0.7rem 0 !important;
                 padding-bottom: 0.4rem !important;
                 border-bottom: 1px solid var(--border) !important;
                 overflow-wrap: anywhere !important;
             }}
             h3, .stMarkdown h3 {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-serif-display) !important;
                 font-size: var(--fs-h3) !important;
-                font-weight: 600 !important;
+                font-weight: 700 !important;
+                font-style: italic !important;
                 letter-spacing: -0.01em !important;
                 text-transform: none !important;
                 color: var(--text) !important;
-                line-height: 1.28 !important;
+                line-height: 1.2 !important;
                 margin: 1.1rem 0 0.5rem 0 !important;
                 overflow-wrap: anywhere !important;
             }}
@@ -635,7 +705,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 text-underline-offset: 3px !important;
             }}
 
-            /* Sharp 0px Buttons (Inter SemiBold 600, sentence case, >=46px touch target) */
+            /* Action Buttons (sharp 0px NOIRÉ geometry, IBM Plex Mono labels, >=46px touch) */
             .stButton > button[kind="primary"],
             [data-testid="baseButton-primary"],
             .stFormSubmitButton > button {{
@@ -645,7 +715,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border-radius: 0px !important;
                 min-height: var(--ctrl-h) !important;
                 padding: 0.5rem 1.05rem !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
                 font-size: var(--fs-btn) !important;
                 font-weight: 600 !important;
                 letter-spacing: 0 !important;
@@ -659,11 +729,11 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 transition: background-color var(--noire-t-micro) var(--noire-ease), color var(--noire-t-micro) var(--noire-ease), border-color var(--noire-t-micro) var(--noire-ease);
             }}
             .stButton > button[kind="primary"] p,
-            .stButton > button[kind="primary"] span,
+            .stButton > button[kind="primary"] span:not([data-testid="stIconMaterial"]),
             [data-testid="baseButton-primary"] p,
             .stFormSubmitButton > button p {{
                 color: var(--accent-fg) !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
                 font-size: var(--fs-btn) !important;
                 font-weight: 600 !important;
                 letter-spacing: 0 !important;
@@ -684,9 +754,9 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border-radius: 0px !important;
                 min-height: var(--ctrl-h) !important;
                 padding: 0.48rem 0.95rem !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
                 font-size: var(--fs-btn) !important;
-                font-weight: 600 !important;
+                font-weight: 500 !important;
                 letter-spacing: 0 !important;
                 text-transform: none !important;
                 box-shadow: none !important;
@@ -698,13 +768,13 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 transition: background-color var(--noire-t-micro) var(--noire-ease), border-color var(--noire-t-micro) var(--noire-ease);
             }}
             .stButton > button[kind="secondary"] p,
-            .stButton > button[kind="secondary"] span,
+            .stButton > button[kind="secondary"] span:not([data-testid="stIconMaterial"]),
             [data-testid="baseButton-secondary"] p,
             .stDownloadButton > button p {{
                 color: var(--text) !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
                 font-size: var(--fs-btn) !important;
-                font-weight: 600 !important;
+                font-weight: 500 !important;
                 letter-spacing: 0 !important;
                 text-transform: none !important;
                 white-space: normal !important;
@@ -744,7 +814,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 }}
             }}
 
-            /* Inputs, Textareas, Selectboxes, MultiSelects (Light & Dark + Streamlit 1.69 react-aria) */
+            /* Inputs, Placeholders (Inter Italic!), Selects (Streamlit 1.69 react-aria) */
             [data-baseweb="input"],
             [data-baseweb="input"] > div,
             [data-baseweb="base-input"] {{
@@ -774,7 +844,8 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 caret-color: var(--text) !important;
                 border: 1px solid var(--border-strong) !important;
                 border-radius: 0px !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-sans) !important;
+                font-style: normal !important;
                 font-size: var(--fs-input) !important;
                 font-weight: 400 !important;
                 min-height: var(--ctrl-h) !important;
@@ -783,28 +854,11 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             .stTextInput input::placeholder,
             .stTextArea textarea::placeholder,
             .stNumberInput input::placeholder {{
+                font-family: var(--font-sans) !important;
+                font-style: italic !important;
+                font-size: var(--fs-italic) !important;
                 color: var(--muted) !important;
                 opacity: 0.9 !important;
-            }}
-            .stSelectbox [data-baseweb="select"],
-            .stSelectbox [data-baseweb="select"] > div,
-            .stSelectbox [data-baseweb="select"] > div > div,
-            .stSelectbox [data-baseweb="select"] input,
-            .stMultiSelect [data-baseweb="select"],
-            .stMultiSelect [data-baseweb="select"] > div,
-            .stMultiSelect [data-baseweb="select"] > div > div,
-            .stMultiSelect [data-baseweb="select"] input {{
-                background-color: var(--surface) !important;
-                color: var(--text) !important;
-                border-color: var(--border-strong) !important;
-                border-radius: 0px !important;
-                font-family: var(--font-ui) !important;
-                font-size: var(--fs-input) !important;
-                box-shadow: none !important;
-            }}
-            .stSelectbox svg, .stMultiSelect svg {{
-                color: var(--text) !important;
-                fill: var(--text) !important;
             }}
             [data-testid="stSelectbox"] [role="group"],
             [data-testid="stMultiSelect"] [role="group"],
@@ -822,8 +876,14 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 background-color: transparent !important;
                 color: var(--text) !important;
                 caret-color: var(--text) !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
                 font-size: var(--fs-input) !important;
+            }}
+            [data-testid="stSelectbox"] input::placeholder,
+            [data-testid="stMultiSelect"] input::placeholder {{
+                font-family: var(--font-sans) !important;
+                font-style: italic !important;
+                color: var(--muted) !important;
             }}
             [data-testid="stSelectbox"] button[aria-haspopup="listbox"],
             [data-testid="stMultiSelect"] button[aria-haspopup="listbox"],
@@ -846,7 +906,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             }}
             [role="option"] {{
                 color: var(--text) !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
                 font-size: var(--fs-input) !important;
                 border-radius: 0px !important;
             }}
@@ -859,17 +919,12 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 background-color: var(--accent) !important;
                 color: var(--accent-fg) !important;
                 border-radius: 0px !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
                 font-size: var(--fs-caption) !important;
                 font-weight: 500 !important;
             }}
-            .stMultiSelect [data-baseweb="tag"] span,
-            .stMultiSelect [data-baseweb="tag"] svg {{
-                color: var(--accent-fg) !important;
-                fill: var(--accent-fg) !important;
-            }}
 
-            /* Radio & Checkbox touch targets (min 44px height) */
+            /* Radio & Checkbox touch targets (min 44px) */
             [data-testid="stRadio"] > div {{
                 display: flex !important;
                 flex-wrap: wrap !important;
@@ -882,9 +937,13 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 align-items: center !important;
                 cursor: pointer !important;
             }}
-            [data-testid="stCheckbox"] label p,
+            [data-testid="stCheckbox"] label p {{
+                font-family: var(--font-mono) !important;
+                font-size: var(--fs-body) !important;
+                overflow-wrap: anywhere !important;
+            }}
             [data-testid="stRadio"] label p {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-sans) !important;
                 font-size: var(--fs-body) !important;
                 overflow-wrap: anywhere !important;
             }}
@@ -911,27 +970,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border-radius: 0px !important;
             }}
 
-            /* Charts, Tables, Expanders, Metrics, Alerts, File Uploader */
-            [data-testid="stPlotlyChart"],
-            [data-testid="stPlotlyChart"] > div {{
-                max-width: 100% !important;
-                overflow-x: auto !important;
-                border: 1px solid var(--border) !important;
-                background-color: var(--surface) !important;
-                padding: 0.35rem !important;
-            }}
-            [data-testid="stDataFrame"],
-            [data-testid="stDataFrame"] * {{
-                font-family: var(--font-ui) !important;
-                font-size: var(--fs-table) !important;
-                font-variant-numeric: tabular-nums !important;
-            }}
-            [data-testid="stDataFrame"] {{
-                border: 1px solid var(--border) !important;
-                border-radius: 0px !important;
-                max-width: 100% !important;
-                overflow-x: auto !important;
-            }}
+            /* Technical Settings (Expanders, Sliders) -> IBM Plex Mono */
             [data-testid="stExpander"],
             [data-testid="stExpander"] details {{
                 background-color: var(--surface) !important;
@@ -949,26 +988,46 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             [data-testid="stExpander"] summary,
             [data-testid="stExpander"] summary p,
             [data-testid="stExpander"] summary span:not([data-testid="stIconMaterial"]) {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
+                font-style: normal !important;
                 font-size: var(--fs-nav) !important;
-                font-weight: 600 !important;
+                font-weight: 500 !important;
                 letter-spacing: 0 !important;
                 text-transform: none !important;
                 color: var(--text) !important;
-            }}
-            [data-testid="stIconMaterial"],
-            span[data-testid="stIconMaterial"] {{
-                font-family: "Material Symbols Rounded" !important;
-                font-weight: 400 !important;
-                font-style: normal !important;
-                letter-spacing: normal !important;
-                text-transform: none !important;
-                color: inherit !important;
             }}
             [data-testid="stExpander"] summary svg {{
                 color: var(--text) !important;
                 fill: var(--text) !important;
             }}
+            [data-testid="stSlider"] [data-testid="stWidgetLabel"] p {{
+                font-family: var(--font-mono) !important;
+                font-size: var(--fs-caption) !important;
+            }}
+
+            /* Charts & Data Tables (Regular Inter for table readability!) */
+            [data-testid="stPlotlyChart"],
+            [data-testid="stPlotlyChart"] > div {{
+                max-width: 100% !important;
+                overflow-x: auto !important;
+                border: 1px solid var(--border) !important;
+                background-color: var(--surface) !important;
+                padding: 0.35rem !important;
+            }}
+            [data-testid="stDataFrame"],
+            [data-testid="stDataFrame"] * {{
+                font-family: var(--font-sans) !important;
+                font-size: var(--fs-table) !important;
+                font-variant-numeric: tabular-nums !important;
+            }}
+            [data-testid="stDataFrame"] {{
+                border: 1px solid var(--border) !important;
+                border-radius: 0px !important;
+                max-width: 100% !important;
+                overflow-x: auto !important;
+            }}
+
+            /* Numerical Metrics -> IBM Plex Mono */
             [data-testid="stMetric"] {{
                 background-color: var(--surface);
                 border: 1px solid var(--border);
@@ -976,15 +1035,14 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 padding: 1rem 1.15rem;
             }}
             [data-testid="stMetricLabel"] p {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
+                font-style: normal !important;
                 font-size: var(--fs-caption) !important;
-                letter-spacing: 0 !important;
-                text-transform: none !important;
                 color: var(--muted) !important;
                 font-weight: 500 !important;
             }}
             [data-testid="stMetricValue"] {{
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
                 font-size: var(--fs-metric) !important;
                 font-weight: 700 !important;
                 font-variant-numeric: tabular-nums !important;
@@ -996,26 +1054,27 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border: 1px solid var(--border-strong) !important;
                 border-left: 3px solid var(--gold) !important;
                 border-radius: 0px !important;
-                font-family: var(--font-ui) !important;
-                font-size: var(--fs-body) !important;
+                font-family: var(--font-sans) !important;
+                font-style: italic !important;
+                font-size: var(--fs-italic) !important;
             }}
             [data-testid="stFileUploader"] section {{
                 background-color: var(--surface) !important;
                 border: 1px dashed var(--border-strong) !important;
                 border-radius: 0px !important;
                 padding: 1rem !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-sans) !important;
                 font-size: var(--fs-body) !important;
             }}
             [data-testid="stFileUploader"] button {{
                 min-height: 44px !important;
                 border-radius: 0px !important;
-                font-family: var(--font-ui) !important;
+                font-family: var(--font-mono) !important;
                 font-size: var(--fs-btn) !important;
-                font-weight: 600 !important;
+                font-weight: 500 !important;
             }}
 
-            /* Responsive Summary & Use-Case Grids (tabular numerals, sentence case) */
+            /* Responsive Summary & Use-Case Grids (IBM Plex Mono metrics & details) */
             .noire-summary-grid {{
                 display: grid;
                 grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
@@ -1031,17 +1090,15 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 min-width: 0;
             }}
             .noire-summary-label {{
-                font-family: var(--font-ui);
+                font-family: var(--font-mono);
                 font-size: var(--fs-caption);
                 font-weight: 500;
-                letter-spacing: 0;
-                text-transform: none;
                 color: var(--muted);
                 margin-bottom: 0.35rem;
                 overflow-wrap: anywhere;
             }}
             .noire-summary-value {{
-                font-family: var(--font-ui);
+                font-family: var(--font-mono);
                 font-size: var(--fs-metric);
                 font-weight: 700;
                 font-variant-numeric: tabular-nums;
@@ -1067,16 +1124,15 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 overflow-wrap: anywhere;
             }}
             .ws-usecase-label {{
-                font-family: var(--font-ui);
-                font-size: var(--fs-caption);
-                font-weight: 500;
-                letter-spacing: 0;
-                text-transform: none;
+                font-family: var(--font-sans);
+                font-style: italic;
+                font-size: var(--fs-italic);
+                font-weight: 400;
                 color: var(--muted);
                 margin-bottom: 0.35rem;
             }}
             .ws-usecase-value {{
-                font-family: var(--font-ui);
+                font-family: var(--font-mono);
                 font-size: var(--fs-model);
                 font-weight: 600;
                 font-variant-numeric: tabular-nums;
@@ -1085,7 +1141,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 overflow-wrap: anywhere;
             }}
 
-            /* Mobile stacked comparison cards (shown <=809.98px) */
+            /* Mobile stacked comparison cards (IBM Plex Mono evaluation details) */
             .noire-mobile-cards {{
                 display: none;
                 gap: 0.75rem;
@@ -1100,7 +1156,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 overflow-wrap: anywhere;
             }}
             .noire-mobile-row-head {{
-                font-family: var(--font-ui);
+                font-family: var(--font-mono);
                 font-size: var(--fs-model);
                 font-weight: 600;
                 color: var(--text);
@@ -1113,7 +1169,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 0.55rem 0.8rem;
-                font-family: var(--font-ui);
+                font-family: var(--font-mono);
                 font-size: var(--fs-table);
                 font-weight: 500;
                 font-variant-numeric: tabular-nums;
@@ -1124,14 +1180,14 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             }}
             .noire-mobile-kv strong {{
                 color: var(--muted);
+                font-family: var(--font-sans);
+                font-style: italic;
                 font-weight: 400;
                 display: block;
                 font-size: var(--fs-caption);
-                letter-spacing: 0;
-                text-transform: none;
             }}
 
-            /* NOIRÉ Signature Obsidian Best-Model Recommendation Hero Panel */
+            /* NOIRÉ Signature Obsidian Best-Model Recommendation Hero Panel (Style 3!) */
             .ws-rec-hero {{
                 background-color: var(--hero-bg);
                 color: var(--hero-fg);
@@ -1144,26 +1200,27 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 overflow-wrap: anywhere;
             }}
             .ws-rec-eyebrow {{
-                font-family: var(--font-ui);
-                font-size: var(--fs-caption);
-                font-weight: 500;
-                letter-spacing: 0;
-                text-transform: none;
+                font-family: var(--font-sans);
+                font-style: italic;
+                font-size: var(--fs-italic);
+                font-weight: 400;
                 color: var(--gold);
             }}
             .ws-rec-title {{
-                font-family: var(--font-ui);
+                font-family: var(--font-serif-display);
                 font-size: var(--fs-rec);
                 font-weight: 700;
-                letter-spacing: -0.02em;
+                font-style: italic;
+                letter-spacing: -0.01em;
                 color: var(--hero-fg);
                 line-height: 1.15;
                 margin: 0.35rem 0 0.55rem 0;
                 overflow-wrap: anywhere;
             }}
             .ws-rec-body {{
-                font-family: var(--font-ui);
-                font-size: var(--fs-body);
+                font-family: var(--font-sans);
+                font-style: italic;
+                font-size: var(--fs-italic);
                 font-weight: 400;
                 color: var(--hero-fg);
                 line-height: 1.55;
@@ -1176,7 +1233,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 margin-top: 1rem;
                 padding-top: 0.85rem;
                 border-top: 1px solid rgba(242, 237, 228, 0.16);
-                font-family: var(--font-ui);
+                font-family: var(--font-mono);
                 font-size: var(--fs-caption);
                 font-variant-numeric: tabular-nums;
                 color: var(--hero-muted);
@@ -1186,7 +1243,23 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 font-weight: 600;
             }}
 
-            /* Model Selection Cards & Panels (generous padding, crisp Inter hierarchy) */
+            /* Important Conclusions (Style 3: Source Serif 4 Bold Italic) */
+            .ws-conclusion {{
+                background-color: var(--elevated);
+                border-left: 3px solid var(--gold);
+                border-radius: 0px;
+                padding: 1.1rem 1.3rem;
+                margin: 0.75rem 0 1rem 0;
+                font-family: var(--font-serif-display);
+                font-style: italic;
+                font-weight: 700;
+                font-size: var(--fs-conclusion);
+                line-height: 1.28;
+                color: var(--text);
+                overflow-wrap: anywhere;
+            }}
+
+            /* Model Selection Cards (Style 1: IBM Plex Mono names & IDs!) */
             .ws-card {{
                 background-color: var(--surface);
                 border: 1px solid var(--border);
@@ -1211,7 +1284,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 background-color: var(--elevated);
             }}
             .ws-model-name {{
-                font-family: var(--font-ui);
+                font-family: var(--font-mono);
                 font-size: var(--fs-model);
                 font-weight: 600;
                 letter-spacing: -0.01em;
@@ -1222,6 +1295,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
             .ws-model-id {{
                 font-family: var(--font-mono);
                 font-size: var(--fs-caption);
+                font-weight: 400;
                 color: var(--muted);
                 margin: 0.25rem 0 0.65rem 0;
                 overflow-wrap: anywhere;
@@ -1236,7 +1310,7 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 overflow-wrap: anywhere;
             }}
             .ws-answer-big {{
-                font-family: var(--font-ui);
+                font-family: var(--font-mono);
                 font-size: var(--fs-answer);
                 font-weight: 700;
                 font-variant-numeric: tabular-nums;
@@ -1246,14 +1320,16 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 margin: 0.3rem 0 0.4rem 0;
                 overflow-wrap: anywhere;
             }}
+            /* Result Explanations -> Style 2 Inter Italic */
             .ws-explain {{
                 background-color: var(--elevated);
                 border-left: 2px solid var(--gold);
                 border-radius: 0px;
                 padding: 0.85rem 1.05rem;
                 margin: 0.7rem 0;
-                font-family: var(--font-ui);
-                font-size: var(--fs-body);
+                font-family: var(--font-sans);
+                font-style: italic;
+                font-size: var(--fs-italic);
                 color: var(--text);
                 overflow-wrap: anywhere;
             }}
@@ -1264,8 +1340,9 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border-radius: 0px;
                 padding: 0.9rem 1.05rem;
                 margin: 0.65rem 0;
-                font-family: var(--font-ui);
-                font-size: var(--fs-body);
+                font-family: var(--font-sans);
+                font-style: italic;
+                font-size: var(--fs-italic);
                 line-height: 1.5;
                 overflow-wrap: anywhere;
             }}
@@ -1276,8 +1353,9 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border-radius: 0px;
                 padding: 0.85rem 1.05rem;
                 margin: 0.6rem 0;
-                font-family: var(--font-ui);
-                font-size: var(--fs-body);
+                font-family: var(--font-sans);
+                font-style: italic;
+                font-size: var(--fs-italic);
                 overflow-wrap: anywhere;
             }}
             .ws-err-box {{
@@ -1287,19 +1365,19 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 border-radius: 0px;
                 padding: 0.85rem 1.05rem;
                 margin: 0.6rem 0;
-                font-family: var(--font-ui);
-                font-size: var(--fs-body);
+                font-family: var(--font-sans);
+                font-style: italic;
+                font-size: var(--fs-italic);
                 overflow-wrap: anywhere;
             }}
+            /* Evaluation detail status tags -> IBM Plex Mono */
             .ws-status {{
                 display: inline-block;
-                padding: 0.25rem 0.65rem;
+                padding: 0.25rem 0.6rem;
                 border-radius: 0px;
-                font-family: var(--font-ui);
+                font-family: var(--font-mono);
                 font-size: var(--fs-caption);
                 font-weight: 500;
-                letter-spacing: 0;
-                text-transform: none;
                 margin: 0.15rem 0.3rem 0.15rem 0;
                 max-width: 100%;
                 overflow-wrap: anywhere;

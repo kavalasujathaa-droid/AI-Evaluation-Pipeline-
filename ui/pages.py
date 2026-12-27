@@ -662,9 +662,9 @@ def _render_question_analysis(
                 st.markdown(
                     f'<div class="ws-card">'
                     f'<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">'
-                    f'<strong style="font-size:var(--fs-model);font-weight:600;overflow-wrap:anywhere;">{html.escape(str(r.get("model_id")))}</strong>'
+                    f'<strong style="font-family:var(--font-mono);font-size:var(--fs-model);font-weight:600;overflow-wrap:anywhere;">{html.escape(str(r.get("model_id")))}</strong>'
                     f'{status_pill_html(status_lbl)}</div>'
-                    f'<div style="font-size:var(--fs-caption);color:var(--muted);margin-top:0.2rem;">{html.escape(provider_lbl)}</div>'
+                    f'<div style="font-family:var(--font-mono);font-size:var(--fs-caption);color:var(--muted);margin-top:0.2rem;">{html.escape(provider_lbl)}</div>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
@@ -1480,7 +1480,7 @@ def _render_run_workspace(repo: EvalRepository, settings: AppSettings, run_id: i
         conc_lines.append(f"Models encountering difficulties: {', '.join(troubled)}.")
     if v_den < len(df):
         conc_lines.append("Next step: add verified reference answers or supporting evidence to increase coverage on unverified questions.")
-    st.markdown(f'<div class="ws-explain">{" ".join(conc_lines)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="ws-conclusion">{html.escape(" ".join(conc_lines))}</div>', unsafe_allow_html=True)
 
     d1, d2, d3 = st.columns([1.2, 1.2, 1.8])
     d1.download_button("Export CSV", data=repo.export_run_csv([run_id]), file_name=f"evaluation_{run_id}.csv", mime="text/csv", key=f"r_csv_{run_id}", width="stretch")
@@ -1907,11 +1907,12 @@ def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
     fs_prev = compute_font_scale(cur_px)
     st.markdown(
         f'<div class="ws-card">'
-        f'<div style="font-size:var(--fs-caption);color:var(--muted);margin-bottom:0.3rem;">Live typography preview ({font_preset_name(cur_px)}, {cur_px}px base)</div>'
-        f'<div style="font-family:var(--font-ui);font-size:var(--fs-h2);font-weight:600;margin-bottom:0.3rem;">Sample section heading</div>'
-        f'<div style="font-size:var(--fs-body);margin-bottom:0.45rem;">Body text example: Compare Gemini and local Ollama models with verified evidence.</div>'
-        f'<div style="font-size:var(--fs-metric);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin-bottom:0.4rem;">94.2%</div>'
-        f'<div style="font-size:var(--fs-caption);color:var(--muted);font-variant-numeric:tabular-nums;">Graph label: {fs_prev["chart_label"]}px | Heading: {fs_prev["h1"]}px | Button: {fs_prev["btn"]}px | Score: {fs_prev["metric"]}px</div>'
+        f'<div style="font-family:var(--font-sans);font-style:italic;font-size:var(--fs-italic);color:var(--muted);margin-bottom:0.35rem;">Live typography preview ({font_preset_name(cur_px)}, {cur_px}px base)</div>'
+        f'<div style="font-family:var(--font-serif-display);font-style:italic;font-weight:700;font-size:var(--fs-h2);margin-bottom:0.35rem;">Source Serif 4 Bold Italic heading</div>'
+        f'<div style="font-family:var(--font-sans);font-style:italic;font-size:var(--fs-italic);color:var(--muted);margin-bottom:0.35rem;">Inter Italic helper text and result explanations.</div>'
+        f'<div style="font-family:var(--font-sans);font-size:var(--fs-body);margin-bottom:0.45rem;">Regular Inter body text keeps long paragraphs, tables, and AI answers comfortable to read.</div>'
+        f'<div style="font-family:var(--font-mono);font-size:var(--fs-metric);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.12;margin-bottom:0.4rem;">94.2%</div>'
+        f'<div style="font-family:var(--font-mono);font-size:var(--fs-caption);color:var(--muted);font-variant-numeric:tabular-nums;">IBM Plex Mono | gemini-3.5-flash-lite | 2.36 s | Graph: {fs_prev["chart_label"]}px</div>'
         f'</div>',
         unsafe_allow_html=True,
     )

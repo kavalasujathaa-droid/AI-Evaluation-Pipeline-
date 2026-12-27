@@ -16,8 +16,8 @@ import plotly.graph_objects as go
 
 from ui.theme import get_palette
 
-_FONT = "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif"
-_TITLE_FONT = "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif"
+_FONT = "IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+_TITLE_FONT = "Source Serif 4, Georgia, Times New Roman, serif"
 
 CHART_CONFIG: dict[str, object] = {
     "responsive": True,
@@ -111,7 +111,7 @@ def _apply_layout(
     lbl_sz = fs["chart_label"]
     fig.update_layout(
         title=dict(
-            text=f"<b>{title}</b>",
+            text=f"<b><i>{title}</i></b>",
             x=0.0,
             xanchor="left",
             y=0.97,

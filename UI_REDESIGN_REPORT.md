@@ -1,4 +1,17 @@
-# UI Redesign Report — NOIRÉ Palette + Locally Bundled Inter Typography
+# UI Redesign Report — NOIRÉ Palette + Custom 3-Font Typography
+
+**Latest Update (2026-12-27 — Custom 3-Font System, Branch `feat/noire-responsive-ui`):**
+- **NOIRÉ colors, backgrounds, borders, sharp `0px` corners, and responsive layout preserved verbatim.**
+- **All three locally bundled SIL OFL 1.1 webfonts verified loaded (`document.fonts` at `1440×900`, zero external CDN, zero decorative Unicode text):**
+  1. **Style 1 — `IBM Plex Mono` (`400`, `500`, `600`, `700`):** Navigation labels, AI model names, model identifiers, technical settings (expanders, sliders), numerical metrics, status tags, and evaluation details (`17px` mobile → `20px` desktop).
+  2. **Style 2 — `Inter` Italic (`100 900 italic`) + Regular `Inter` (`100 900 normal`):** Italic for instructions, supporting descriptions, input placeholders, result explanations, and helper text (`16px` mobile → `18px` desktop). Regular Inter preserved for long paragraphs, tables, and AI-generated answers.
+  3. **Style 3 — `Source Serif 4` Bold Italic (`200 900 italic`, weight `700`):** Application title (`26→34px`), page headings (`32→42px`), results/section headings (`28→36px` / `26→34px`), Best Model Recommendation (`28→38px`), and important conclusions (`26→34px`).
+- **License files bundled alongside TTFs in `static/fonts/`:** `IBM_PLEX_MONO_OFL.txt`, `INTER_OFL_LICENSE.txt`, `SOURCE_SERIF_4_OFL.txt`.
+- **Streamlit icon font preserved:** `Material Symbols Rounded` locked via `:not([data-testid="stIconMaterial"])` + explicit rule.
+
+---
+
+## Previous Inter-Only Typography Record
 
 **Date:** 2026-12-27  
 **Branch:** `feat/noire-responsive-ui` (baseline `be52c66` preserved on `main`; NO merge, push, or deploy)  
