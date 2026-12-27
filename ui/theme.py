@@ -77,7 +77,7 @@ def compute_font_scale(base_px: int = DEFAULT_FONT_SIZE_PX) -> dict[str, Any]:
         "h1": max(28, round(42 * scale)),
         "h2": max(24, round(36 * scale)),
         "h3": max(22, round(34 * scale)),
-        "model": max(16, round(20 * scale)),
+        "model": max(18, round(22 * scale)),
         "mono": max(15, round(20 * scale)),
         "italic": max(14, round(18 * scale)),
         "nav": max(15, round(18 * scale)),
@@ -95,7 +95,7 @@ def compute_font_scale(base_px: int = DEFAULT_FONT_SIZE_PX) -> dict[str, Any]:
         # Style 1: IBM Plex Mono (17px mobile -> 20px desktop)
         "css_mono": _scale_clamp(17, 20, scale, floor_px=14),
         "css_nav": _scale_clamp(17, 19, scale, floor_px=14),
-        "css_model": _scale_clamp(17, 20, scale, floor_px=14),
+        "css_model": _scale_clamp(20, 22, scale, floor_px=16),
         "css_score": _scale_clamp(26, 38, scale, floor_px=22),
         # Style 2: Inter Italic (16px -> 18px) & Inter Regular (16-18px -> 17-19px)
         "css_italic": _scale_clamp(16, 18, scale, floor_px=14),
@@ -1132,9 +1132,10 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 margin-bottom: 0.35rem;
             }}
             .ws-usecase-value {{
-                font-family: var(--font-mono);
+                font-family: var(--font-sans);
                 font-size: var(--fs-model);
-                font-weight: 600;
+                font-weight: 700;
+                font-style: normal;
                 font-variant-numeric: tabular-nums;
                 color: var(--text);
                 line-height: 1.28;
@@ -1156,9 +1157,10 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 overflow-wrap: anywhere;
             }}
             .noire-mobile-row-head {{
-                font-family: var(--font-mono);
+                font-family: var(--font-sans);
                 font-size: var(--fs-model);
-                font-weight: 600;
+                font-weight: 700;
+                font-style: normal;
                 color: var(--text);
                 margin-bottom: 0.6rem;
                 padding-bottom: 0.4rem;
@@ -1207,13 +1209,13 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 color: var(--gold);
             }}
             .ws-rec-title {{
-                font-family: var(--font-serif-display);
-                font-size: var(--fs-rec);
+                font-family: var(--font-sans);
+                font-size: var(--fs-model);
                 font-weight: 700;
-                font-style: italic;
+                font-style: normal;
                 letter-spacing: -0.01em;
                 color: var(--hero-fg);
-                line-height: 1.15;
+                line-height: 1.25;
                 margin: 0.35rem 0 0.55rem 0;
                 overflow-wrap: anywhere;
             }}
@@ -1284,9 +1286,10 @@ def inject_theme(theme_name: str = "light", font_size_px: int = DEFAULT_FONT_SIZ
                 background-color: var(--elevated);
             }}
             .ws-model-name {{
-                font-family: var(--font-mono);
+                font-family: var(--font-sans);
                 font-size: var(--fs-model);
-                font-weight: 600;
+                font-weight: 700;
+                font-style: normal;
                 letter-spacing: -0.01em;
                 color: var(--text);
                 line-height: 1.25;

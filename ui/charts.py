@@ -17,6 +17,7 @@ import plotly.graph_objects as go
 from ui.theme import get_palette
 
 _FONT = "IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+_MODEL_FONT = "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif"
 _TITLE_FONT = "Source Serif 4, Georgia, Times New Roman, serif"
 
 CHART_CONFIG: dict[str, object] = {
@@ -145,7 +146,7 @@ def _apply_layout(
         ),
         yaxis=dict(
             title=dict(text=yaxis_title, font=dict(family=_FONT, size=lbl_sz, color=p["muted"])),
-            tickfont=dict(family=_FONT, size=lbl_sz, color=p["text"]),
+            tickfont=dict(family=_MODEL_FONT, size=lbl_sz, color=p["text"], weight=700),
             gridcolor=p["chart_grid"],
             linecolor=p["border"],
             automargin=True,
@@ -383,9 +384,10 @@ def category_performance_chart(df: pd.DataFrame, theme_name: str = "light") -> t
         sub = ver[ver["model_id"] == m]
         y_vals = [round(100.0 * sub[sub["category"] == cat]["is_ok"].mean(), 1) if not sub[sub["category"] == cat].empty else 0.0 for cat in cats]
         fig.add_bar(name=m, x=cats, y=y_vals, marker_color=palette_seq[i % len(palette_seq)], text=[f"{v:.0f}%" for v in y_vals], textposition="outside", cliponaxis=False, textfont=dict(size=14))
-    fig.update_layout(barmode="group")
+    fig.update_layout(barmode="group", legend=dict(font=dict(family=_MODEL_FONT, size=max(14, 16), color=p["text"])))
     _apply_layout(fig, "Category Performance (Verified Only)", theme_name, height=370, yaxis_title="Correct answers (0-100%)", right_margin=40)
-    fig.update_yaxes(range=[0, 100], dtick=25)
+    fig.update_yaxes(range=[0, 100], dtick=25, tickfont=dict(family=_FONT, color=p["text"]))
+    fig.update_layout(legend=dict(font=dict(family=_MODEL_FONT, weight=700, color=p["text"])))
     return fig, f"Compares verified accuracy across {len(cats)} tested categories."
 
 
@@ -438,7 +440,8 @@ def question_heatmap_chart(df: pd.DataFrame, theme_name: str = "light") -> tuple
         )
     )
     _apply_layout(fig, "Question-Level Performance", theme_name, height=max(290, 125 + len(qids) * 48), show_legend=False, right_margin=24)
-    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(tickfont=dict(family=_MODEL_FONT, weight=700, color=get_palette(theme_name)["text"]))
+    fig.update_yaxes(autorange="reversed", tickfont=dict(family=_FONT, color=get_palette(theme_name)["text"]))
     return fig, f"Shows exact status for {len(qids)} question(s) across {len(models)} model(s)."
 
 
@@ -464,5 +467,5 @@ def historical_performance_chart(runs_df: pd.DataFrame, theme_name: str = "light
         )
     )
     _apply_layout(fig, "Historical Performance", theme_name, height=320, show_legend=False, yaxis_title="Score (0-100%)", right_margin=36)
-    fig.update_yaxes(range=[0, 100], dtick=25)
+    fig.update_yaxes(range=[0, 100], dtick=25, tickfont=dict(family=_FONT, color=p["text"]))
     return fig, f"Score trend across {len(sub)} comparable evaluation(s)."

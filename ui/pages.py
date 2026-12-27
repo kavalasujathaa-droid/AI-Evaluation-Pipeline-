@@ -259,7 +259,7 @@ def _render_model_recommendation_section(df: pd.DataFrame, *, key_prefix: str) -
     st.markdown(
         f'<div class="{box_cls}">'
         f'<div style="font-size:var(--fs-caption);font-weight:500;color:var(--muted);">Recommended ({html.escape(rec.priority)})</div>'
-        f'<div style="font-size:var(--fs-h2);font-weight:700;margin:0.2rem 0;overflow-wrap:anywhere;">{html.escape(rec.winner_label)}</div>'
+        f'<div style="font-family:var(--font-sans);font-size:var(--fs-model);font-weight:700;font-style:normal;margin:0.2rem 0;overflow-wrap:anywhere;">{html.escape(rec.winner_label)}</div>'
         f'<div style="font-size:var(--fs-body);">{html.escape(rec.summary_explanation)}</div></div>',
         unsafe_allow_html=True,
     )
@@ -662,7 +662,7 @@ def _render_question_analysis(
                 st.markdown(
                     f'<div class="ws-card">'
                     f'<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">'
-                    f'<strong style="font-family:var(--font-mono);font-size:var(--fs-model);font-weight:600;overflow-wrap:anywhere;">{html.escape(str(r.get("model_id")))}</strong>'
+                    f'<strong style="font-family:var(--font-sans);font-size:var(--fs-model);font-weight:700;font-style:normal;overflow-wrap:anywhere;">{html.escape(str(r.get("model_id")))}</strong>'
                     f'{status_pill_html(status_lbl)}</div>'
                     f'<div style="font-family:var(--font-mono);font-size:var(--fs-caption);color:var(--muted);margin-top:0.2rem;">{html.escape(provider_lbl)}</div>'
                     f'</div>',
@@ -1912,7 +1912,8 @@ def render_settings(repo: EvalRepository, settings: AppSettings) -> None:
         f'<div style="font-family:var(--font-sans);font-style:italic;font-size:var(--fs-italic);color:var(--muted);margin-bottom:0.35rem;">Inter Italic helper text and result explanations.</div>'
         f'<div style="font-family:var(--font-sans);font-size:var(--fs-body);margin-bottom:0.45rem;">Regular Inter body text keeps long paragraphs, tables, and AI answers comfortable to read.</div>'
         f'<div style="font-family:var(--font-mono);font-size:var(--fs-metric);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.12;margin-bottom:0.4rem;">94.2%</div>'
-        f'<div style="font-family:var(--font-mono);font-size:var(--fs-caption);color:var(--muted);font-variant-numeric:tabular-nums;">IBM Plex Mono | gemini-3.5-flash-lite | 2.36 s | Graph: {fs_prev["chart_label"]}px</div>'
+        f'<div style="font-family:var(--font-sans);font-size:var(--fs-model);font-weight:700;color:var(--text);margin-bottom:0.25rem;">Gemini 3.5 Flash-Lite</div>'
+        f'<div style="font-family:var(--font-mono);font-size:var(--fs-caption);color:var(--muted);font-variant-numeric:tabular-nums;">gemini-3.5-flash-lite | 2.36 s | Graph: {fs_prev["chart_label"]}px</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
